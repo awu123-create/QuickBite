@@ -1,0 +1,28 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Java / Maven
+target/
+.mvn/
+mvnw
+mvnw.cmd
+*.log
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & Local Volumes
+.env
+.env.*
+!.env.example
+.docker-data/
+minio-data/
+mysql-data/
