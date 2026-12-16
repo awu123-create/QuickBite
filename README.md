@@ -2,18 +2,18 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Course project for **Database Systems (1500370003)** — a full-stack food ordering and real-time fulfilment web application backed by **MySQL 8.4 LTS** and **MinIO**.
+Course project for **Database Systems (1500370003)** — a full-stack food ordering, two-step cashier checkout, real-time fulfilment, and complex SQL analytics web application backed by **MySQL 8.4 LTS** and **MinIO**.
 
 ![QuickBite Core Workflow](./docs/assets/core-workflow.png)
 
 ## Tech Stack
 
 - **Frontend**: Vue 3, Vue Router 4, Tailwind CSS 4, custom CSS/JS, built-in `EN | 中文` UI toggle (default `EN`), native `EventSource` (SSE)
-- **Backend**: Java 21, Spring Boot 3.5 (`Spring Web`, `JdbcClient` explicit native SQL, `SseEmitter`, `BCrypt` + `HttpSession` cookie auth)
-- **Relational Database**: MySQL 8.4 LTS (`mysql:8.4`, 14 normalized business tables, native `INTERSECT` / `EXCEPT`, 9 complex SQL query categories)
-- **Object Storage**: MinIO (`minio/minio`, S3-compatible media & rich-content storage; MySQL stores URL metadata only)
-- **Data Modeling & Ops**: PowerDesigner / ERwin (LDM & PDM), Docker Compose
+- **Backend**: Java 21, Spring Boot 3.5 (`Spring Web`, `JdbcClient` explicit native SQL, `Flyway` database migrations, `ApplicationEvent` domain events decoupling `SseEmitter`, `BCrypt` + `HttpSession` cookie auth, unified `{ code, message, data }` REST envelope)
+- **Relational Database**: MySQL 8.4 LTS (`mysql:8.4`, 15 normalized business tables, native `INTERSECT` / `EXCEPT`, 9 complex SQL query categories)
+- **Object Storage**: MinIO (`minio/minio` + `minio/mc`, stateless S3-compatible media storage for dish photos and multi-image reviews; MySQL stores URL/key metadata only)
+- **Forward Data Modeling & Ops**: PowerDesigner / ERwin (LDM → 3NF → PDM → 3-part DDL), Docker Compose
 
 ## Documentation
 
-- **Project Plan, 4-Person Team Split & Development Conventions**: [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) ([中文版](./docs/PROJECT_SPEC.zh-CN.md))
+- **Scope Boundaries, Closed Decisions, 4-Person Team Split & Development Conventions**: [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) ([中文版](./docs/PROJECT_SPEC.zh-CN.md))
