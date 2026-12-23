@@ -2,7 +2,7 @@
 
 [返回目录](./README.md)
 
-本文给出成员 3 已冻结的 REST 接口、错误约定、SSE 频道和事件格式。未列明的内部实现细节可以调整，但不得改变接口路径、字段、枚举和上传限制；领域事件 record 见 [模块架构与领域事件](./01-architecture-and-events.md)。
+本文给出成员 3 已冻结的 REST 接口、错误约定、SSE 频道和事件格式。机器可读契约见 [sse.yaml](../api/openapi/sse.yaml)。未列明的内部实现细节可以调整，但不得改变接口路径、字段、枚举和上传限制；领域事件 record 见 [模块架构与领域事件](./01-architecture-and-events.md)。
 
 ## 一、通用约定
 
