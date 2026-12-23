@@ -96,3 +96,11 @@
 ### 5. Git Workflow & Development Sequence
 - **Development Sequence**: Proceed strictly in order: `1. Scope & 13-table schema freeze → 2. Forward Navicat LDM/3NF/PDM modeling → 3. Flyway V1/V2 schema constraints & English seed scripts → 4. API/event contracts & Walking Skeleton merged to main → 5. Parallel vertical feature branches (feat/<module>), query-verified V3 indexes & PRs`.
 - **Language Policy**: Write **Git commit messages in English** following Conventional Commits (e.g., `feat(store): support merchant self-registration with initial store`, `fix(courier): guard atomic delivery claim`) without AI co-author trailers; write **GitHub Issues, Pull Requests, and code reviews in Chinese**.
+
+### 6. Code & Test Comment Conventions
+- **Type & Field Comments**: Every domain enum, record, event, and public class must use Chinese Javadoc to state what the type represents and its domain concept or data table; describe record components and ordinary fields with `@param` or field comments.
+- **Enum Constants**: Document each enum constant individually with its business meaning and lifecycle stage rather than describing only the enum type.
+- **Constraints & Time Semantics**: Field comments must state allowed values or ranges, nullability and when nullable fields are `null`, and the time basis for timestamps; domain event timestamps are documented as UTC `Instant`.
+- **Test File Header**: Every test file must place a block comment before `package` containing three sections: `Test Data` (fixed inputs, IDs, timestamps, enum values, and null cases), `Expected Result` (counts, field values, nullability, and event shape), and `Test Process` (brief steps from input setup to assertions, plus whether Spring context or a database is required).
+- **Test Class & Method Comments**: Use Javadoc on the test class to summarize its goal and one sentence on each `@Test` method to state the contract under test; do not narrate code line by line.
+- **Consistency & Boundaries**: Update comments whenever fields, enums, test data, or contracts change; never include credentials, personal or sensitive data, or AI attribution, and explain only intent, constraints, and non-obvious reasons.
