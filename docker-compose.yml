@@ -1,22 +1,28 @@
 name: quickbite
 
 services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: quickbite-postgres
+  mysql:
+    build:
+      context: .
+      dockerfile: docker/database/Dockerfile
+    image: quickbite-mysql:8.4
+    container_name: quickbite-mysql
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-quickbite}
-      POSTGRES_USER: ${POSTGRES_USER:-quickbite}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quickbite}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-quickbite}
+      MYSQL_USER: ${MYSQL_USER:-quickbite}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-quickbite-root}
+      TZ: Asia/Shanghai
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quickbite} -d ${POSTGRES_DB:-quickbite}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
+      start_period: 20s
 
 volumes:
-  postgres-data:
+  mysql-data:
