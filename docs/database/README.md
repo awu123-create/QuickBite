@@ -69,6 +69,7 @@ docker compose exec -T mysql \
 
 ## 后续接入说明
 
-当前分支只负责数据库与 Compose 中的数据库服务。main 上现有 Spring Boot 脚手架仍使用
-PostgreSQL 驱动；后续接入本数据库的分支需要把 JDBC URL、驱动和 Flyway 模块
-切换为 MySQL（`mysql-connector-j`、`flyway-mysql`）。
+Spring Boot 已使用 `mysql-connector-j` 与 `flyway-mysql`，默认 JDBC URL 指向根目录
+Compose 中的 MySQL 8.4 服务，并通过 Hikari `connection-init-sql` 将会话时区固定为
+`+08:00`。`Courier`、`Delivery`、`Review` 与 `ReviewImage` 运行时对象由
+`com.quickbite.realtime.repository` 下的 `JdbcClient` 仓储映射到对应表。
