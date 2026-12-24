@@ -3,10 +3,10 @@
 
 CREATE TABLE app_user (
     user_id BIGINT NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(120) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    full_name VARCHAR(80) NOT NULL,
+    phone VARCHAR(30) NULL,
     role VARCHAR(32) NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
@@ -15,10 +15,10 @@ CREATE TABLE app_user (
 CREATE TABLE customer_address (
     address_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    recipient_name VARCHAR(100) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    district VARCHAR(100) NULL,
+    label VARCHAR(40) NOT NULL,
+    recipient_name VARCHAR(80) NOT NULL,
+    recipient_phone VARCHAR(30) NOT NULL,
+    city VARCHAR(60) NOT NULL,
     address_line VARCHAR(255) NOT NULL,
     is_default TINYINT(1) NOT NULL,
     created_at DATETIME NOT NULL,
@@ -28,10 +28,13 @@ CREATE TABLE customer_address (
 CREATE TABLE store (
     store_id BIGINT NOT NULL,
     name VARCHAR(120) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    address VARCHAR(255) NOT NULL,
+    cuisine_type VARCHAR(60) NULL,
     description VARCHAR(500) NULL,
-    image_url VARCHAR(255) NULL,
+    logo_url VARCHAR(255) NULL,
+    city VARCHAR(60) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    opening_hours VARCHAR(80) NOT NULL,
     is_open TINYINT(1) NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
@@ -46,11 +49,9 @@ CREATE TABLE merchant_store (
 CREATE TABLE menu_category (
     category_id BIGINT NOT NULL,
     store_id BIGINT NOT NULL,
-    name VARCHAR(100) NOT NULL,
     parent_id BIGINT NULL,
-    sort_order INT NOT NULL,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL
+    name VARCHAR(80) NOT NULL,
+    sort_order INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE menu_item (
@@ -66,6 +67,7 @@ CREATE TABLE menu_item (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE cart_item (
+    cart_item_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     item_id BIGINT NOT NULL,
     quantity INT NOT NULL,
@@ -79,9 +81,9 @@ CREATE TABLE orders (
     store_id BIGINT NOT NULL,
     address_id BIGINT NULL,
     status VARCHAR(32) NOT NULL,
-    contact_name VARCHAR(100) NOT NULL,
-    contact_phone VARCHAR(20) NOT NULL,
-    delivery_address VARCHAR(255) NOT NULL,
+    contact_name VARCHAR(80) NOT NULL,
+    contact_phone VARCHAR(30) NOT NULL,
+    delivery_address VARCHAR(300) NOT NULL,
     remark VARCHAR(255) NULL,
     total_amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(32) NULL,

@@ -3,10 +3,10 @@
 
 CREATE TABLE app_user (
     user_id BIGINT NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(120) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    full_name VARCHAR(80) NOT NULL,
+    phone VARCHAR(30) NULL,
     role VARCHAR(32) NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
@@ -15,10 +15,10 @@ CREATE TABLE app_user (
 CREATE TABLE customer_address (
     address_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    recipient_name VARCHAR(100) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    district VARCHAR(100) NULL,
+    label VARCHAR(40) NOT NULL,
+    recipient_name VARCHAR(80) NOT NULL,
+    recipient_phone VARCHAR(30) NOT NULL,
+    city VARCHAR(60) NOT NULL,
     address_line VARCHAR(255) NOT NULL,
     is_default TINYINT(1) NOT NULL,
     created_at DATETIME NOT NULL,
@@ -28,10 +28,13 @@ CREATE TABLE customer_address (
 CREATE TABLE store (
     store_id BIGINT NOT NULL,
     name VARCHAR(120) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    address VARCHAR(255) NOT NULL,
+    cuisine_type VARCHAR(60) NULL,
     description VARCHAR(500) NULL,
-    image_url VARCHAR(255) NULL,
+    logo_url VARCHAR(255) NULL,
+    city VARCHAR(60) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    opening_hours VARCHAR(80) NOT NULL,
     is_open TINYINT(1) NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
@@ -46,11 +49,9 @@ CREATE TABLE merchant_store (
 CREATE TABLE menu_category (
     category_id BIGINT NOT NULL,
     store_id BIGINT NOT NULL,
-    name VARCHAR(100) NOT NULL,
     parent_id BIGINT NULL,
-    sort_order INT NOT NULL,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL
+    name VARCHAR(80) NOT NULL,
+    sort_order INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE menu_item (
@@ -66,6 +67,7 @@ CREATE TABLE menu_item (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE cart_item (
+    cart_item_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     item_id BIGINT NOT NULL,
     quantity INT NOT NULL,
@@ -79,9 +81,9 @@ CREATE TABLE orders (
     store_id BIGINT NOT NULL,
     address_id BIGINT NULL,
     status VARCHAR(32) NOT NULL,
-    contact_name VARCHAR(100) NOT NULL,
-    contact_phone VARCHAR(20) NOT NULL,
-    delivery_address VARCHAR(255) NOT NULL,
+    contact_name VARCHAR(80) NOT NULL,
+    contact_phone VARCHAR(30) NOT NULL,
+    delivery_address VARCHAR(300) NOT NULL,
     remark VARCHAR(255) NULL,
     total_amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(32) NULL,
@@ -145,13 +147,17 @@ ALTER TABLE app_user
     ADD CONSTRAINT ck_app_user_full_name_not_blank
         CHECK (CHAR_LENGTH(TRIM(full_name)) > 0),
     ADD CONSTRAINT ck_app_user_phone_not_blank
-        CHECK (CHAR_LENGTH(TRIM(phone)) > 0);
+        CHECK (phone IS NULL OR CHAR_LENGTH(TRIM(phone)) > 0);
 
 ALTER TABLE customer_address ADD CONSTRAINT pk_customer_address PRIMARY KEY (address_id);
 ALTER TABLE customer_address
     MODIFY COLUMN address_id BIGINT NOT NULL AUTO_INCREMENT,
+    ADD CONSTRAINT ck_customer_address_label_not_blank
+        CHECK (CHAR_LENGTH(TRIM(label)) > 0),
     ADD CONSTRAINT ck_customer_address_recipient_not_blank
         CHECK (CHAR_LENGTH(TRIM(recipient_name)) > 0),
+    ADD CONSTRAINT ck_customer_address_recipient_phone_not_blank
+        CHECK (CHAR_LENGTH(TRIM(recipient_phone)) > 0),
     ADD CONSTRAINT ck_customer_address_city_not_blank
         CHECK (CHAR_LENGTH(TRIM(city)) > 0),
     ADD CONSTRAINT ck_customer_address_line_not_blank
@@ -168,6 +174,12 @@ ALTER TABLE store
         CHECK (CHAR_LENGTH(TRIM(city)) > 0),
     ADD CONSTRAINT ck_store_address_not_blank
         CHECK (CHAR_LENGTH(TRIM(address)) > 0),
+    ADD CONSTRAINT ck_store_cuisine_type_not_blank
+        CHECK (cuisine_type IS NULL OR CHAR_LENGTH(TRIM(cuisine_type)) > 0),
+    ADD CONSTRAINT ck_store_phone_not_blank
+        CHECK (CHAR_LENGTH(TRIM(phone)) > 0),
+    ADD CONSTRAINT ck_store_opening_hours_not_blank
+        CHECK (CHAR_LENGTH(TRIM(opening_hours)) > 0),
     ADD CONSTRAINT ck_store_is_open
         CHECK (is_open IN (0, 1));
 
@@ -193,7 +205,10 @@ ALTER TABLE menu_item
         CHECK (is_available IN (0, 1));
 
 ALTER TABLE cart_item
-    ADD CONSTRAINT pk_cart_item PRIMARY KEY (user_id, item_id),
+    ADD CONSTRAINT pk_cart_item PRIMARY KEY (cart_item_id);
+ALTER TABLE cart_item
+    MODIFY COLUMN cart_item_id BIGINT NOT NULL AUTO_INCREMENT,
+    ADD CONSTRAINT uq_cart_item_user_item UNIQUE (user_id, item_id),
     ADD CONSTRAINT ck_cart_item_quantity
         CHECK (quantity BETWEEN 1 AND 99);
 
@@ -211,8 +226,9 @@ ALTER TABLE orders
             'CANCELLED'
         )
     ),
-    ADD CONSTRAINT ck_orders_payment_method CHECK (
-        payment_method IS NULL OR payment_method IN ('CASH', 'CARD', 'WALLET')
+    -- LDM/PDM fixes payment_method as VARCHAR(32) without an enum; only reject blank values.
+    ADD CONSTRAINT ck_orders_payment_method_not_blank CHECK (
+        payment_method IS NULL OR CHAR_LENGTH(TRIM(payment_method)) > 0
     ),
     ADD CONSTRAINT ck_orders_total_nonnegative
         CHECK (total_amount >= 0);
@@ -248,6 +264,7 @@ ALTER TABLE review
 ALTER TABLE review_image ADD CONSTRAINT pk_review_image PRIMARY KEY (image_id);
 ALTER TABLE review_image
     MODIFY COLUMN image_id BIGINT NOT NULL AUTO_INCREMENT,
+    -- API accepts at most six images in array order, so sort_order is zero-based 0..5.
     ADD CONSTRAINT uq_review_image_order_sort UNIQUE (order_id, sort_order),
     ADD CONSTRAINT ck_review_image_url_not_blank
         CHECK (CHAR_LENGTH(TRIM(image_url)) > 0),
@@ -338,7 +355,7 @@ CREATE INDEX idx_orders_store_status_updated
 
 -- Store analytics date windows and paid-order trend scans.
 CREATE INDEX idx_orders_store_status_created
-    ON orders (store_id, status, created_at, order_id);
+    ON orders (store_id, status, created_at, total_amount);
 
 -- Store-customer joins for set operations and relational division.
 CREATE INDEX idx_orders_store_user_status
@@ -347,10 +364,6 @@ CREATE INDEX idx_orders_store_user_status
 -- Order snapshot hydration ordered by stable detail ID.
 CREATE INDEX idx_order_item_order
     ON order_item (order_id, order_item_id);
-
--- Dish sales ranking and item deletion support.
-CREATE INDEX idx_order_item_item
-    ON order_item (item_id);
 
 -- Active courier workload and rest-transition checks.
 CREATE INDEX idx_delivery_courier_active

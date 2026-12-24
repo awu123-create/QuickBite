@@ -11,13 +11,17 @@ ALTER TABLE app_user
     ADD CONSTRAINT ck_app_user_full_name_not_blank
         CHECK (CHAR_LENGTH(TRIM(full_name)) > 0),
     ADD CONSTRAINT ck_app_user_phone_not_blank
-        CHECK (CHAR_LENGTH(TRIM(phone)) > 0);
+        CHECK (phone IS NULL OR CHAR_LENGTH(TRIM(phone)) > 0);
 
 ALTER TABLE customer_address ADD CONSTRAINT pk_customer_address PRIMARY KEY (address_id);
 ALTER TABLE customer_address
     MODIFY COLUMN address_id BIGINT NOT NULL AUTO_INCREMENT,
+    ADD CONSTRAINT ck_customer_address_label_not_blank
+        CHECK (CHAR_LENGTH(TRIM(label)) > 0),
     ADD CONSTRAINT ck_customer_address_recipient_not_blank
         CHECK (CHAR_LENGTH(TRIM(recipient_name)) > 0),
+    ADD CONSTRAINT ck_customer_address_recipient_phone_not_blank
+        CHECK (CHAR_LENGTH(TRIM(recipient_phone)) > 0),
     ADD CONSTRAINT ck_customer_address_city_not_blank
         CHECK (CHAR_LENGTH(TRIM(city)) > 0),
     ADD CONSTRAINT ck_customer_address_line_not_blank
@@ -34,6 +38,12 @@ ALTER TABLE store
         CHECK (CHAR_LENGTH(TRIM(city)) > 0),
     ADD CONSTRAINT ck_store_address_not_blank
         CHECK (CHAR_LENGTH(TRIM(address)) > 0),
+    ADD CONSTRAINT ck_store_cuisine_type_not_blank
+        CHECK (cuisine_type IS NULL OR CHAR_LENGTH(TRIM(cuisine_type)) > 0),
+    ADD CONSTRAINT ck_store_phone_not_blank
+        CHECK (CHAR_LENGTH(TRIM(phone)) > 0),
+    ADD CONSTRAINT ck_store_opening_hours_not_blank
+        CHECK (CHAR_LENGTH(TRIM(opening_hours)) > 0),
     ADD CONSTRAINT ck_store_is_open
         CHECK (is_open IN (0, 1));
 
@@ -59,7 +69,10 @@ ALTER TABLE menu_item
         CHECK (is_available IN (0, 1));
 
 ALTER TABLE cart_item
-    ADD CONSTRAINT pk_cart_item PRIMARY KEY (user_id, item_id),
+    ADD CONSTRAINT pk_cart_item PRIMARY KEY (cart_item_id);
+ALTER TABLE cart_item
+    MODIFY COLUMN cart_item_id BIGINT NOT NULL AUTO_INCREMENT,
+    ADD CONSTRAINT uq_cart_item_user_item UNIQUE (user_id, item_id),
     ADD CONSTRAINT ck_cart_item_quantity
         CHECK (quantity BETWEEN 1 AND 99);
 
@@ -77,8 +90,9 @@ ALTER TABLE orders
             'CANCELLED'
         )
     ),
-    ADD CONSTRAINT ck_orders_payment_method CHECK (
-        payment_method IS NULL OR payment_method IN ('CASH', 'CARD', 'WALLET')
+    -- LDM/PDM fixes payment_method as VARCHAR(32) without an enum; only reject blank values.
+    ADD CONSTRAINT ck_orders_payment_method_not_blank CHECK (
+        payment_method IS NULL OR CHAR_LENGTH(TRIM(payment_method)) > 0
     ),
     ADD CONSTRAINT ck_orders_total_nonnegative
         CHECK (total_amount >= 0);
@@ -114,6 +128,7 @@ ALTER TABLE review
 ALTER TABLE review_image ADD CONSTRAINT pk_review_image PRIMARY KEY (image_id);
 ALTER TABLE review_image
     MODIFY COLUMN image_id BIGINT NOT NULL AUTO_INCREMENT,
+    -- API accepts at most six images in array order, so sort_order is zero-based 0..5.
     ADD CONSTRAINT uq_review_image_order_sort UNIQUE (order_id, sort_order),
     ADD CONSTRAINT ck_review_image_url_not_blank
         CHECK (CHAR_LENGTH(TRIM(image_url)) > 0),

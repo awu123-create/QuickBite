@@ -16,23 +16,24 @@ VALUES
     (7, 'morgan@quickbite.test', '$2y$10$Rts.gILzuh/TPbJYRJWu2Oi.AYMMttTuMlG4qQyJzBpPlCXiYLKbi', 'Morgan Li', '13800001007', 'CUSTOMER', DATE_SUB(@now, INTERVAL 45 DAY), DATE_SUB(@now, INTERVAL 45 DAY));
 
 INSERT INTO customer_address (
-    address_id, user_id, recipient_name, phone, city, district, address_line,
+    address_id, user_id, label, recipient_name, recipient_phone, city, address_line,
     is_default, created_at, updated_at
 )
 VALUES
-    (1, 1, 'Alex Morgan', '13800001001', 'Shanghai', 'Jing''an', '88 West Nanjing Road, Apt 602', 1, DATE_SUB(@now, INTERVAL 85 DAY), DATE_SUB(@now, INTERVAL 10 DAY)),
-    (2, 1, 'Alex Morgan', '13800001001', 'Shanghai', 'Pudong', '16 Century Avenue, Building 3', 0, DATE_SUB(@now, INTERVAL 40 DAY), DATE_SUB(@now, INTERVAL 40 DAY)),
-    (3, 5, 'Jamie Wu', '13800001005', 'Shanghai', 'Xuhui', '321 Huaihai Middle Road', 1, DATE_SUB(@now, INTERVAL 58 DAY), DATE_SUB(@now, INTERVAL 58 DAY)),
-    (4, 6, 'Taylor Xu', '13800001006', 'Shanghai', 'Changning', '99 Changning Road', 1, DATE_SUB(@now, INTERVAL 50 DAY), DATE_SUB(@now, INTERVAL 50 DAY)),
-    (5, 7, 'Morgan Li', '13800001007', 'Shanghai', 'Yangpu', '200 Wujiaochang Road', 1, DATE_SUB(@now, INTERVAL 42 DAY), DATE_SUB(@now, INTERVAL 42 DAY));
+    (1, 1, 'Home', 'Alex Morgan', '13800001001', 'Shanghai', '88 West Nanjing Road, Apt 602', 1, DATE_SUB(@now, INTERVAL 85 DAY), DATE_SUB(@now, INTERVAL 10 DAY)),
+    (2, 1, 'Work', 'Alex Morgan', '13800001001', 'Shanghai', '16 Century Avenue, Building 3', 0, DATE_SUB(@now, INTERVAL 40 DAY), DATE_SUB(@now, INTERVAL 40 DAY)),
+    (3, 5, 'Home', 'Jamie Wu', '13800001005', 'Shanghai', '321 Huaihai Middle Road', 1, DATE_SUB(@now, INTERVAL 58 DAY), DATE_SUB(@now, INTERVAL 58 DAY)),
+    (4, 6, 'Home', 'Taylor Xu', '13800001006', 'Shanghai', '99 Changning Road', 1, DATE_SUB(@now, INTERVAL 50 DAY), DATE_SUB(@now, INTERVAL 50 DAY)),
+    (5, 7, 'Home', 'Morgan Li', '13800001007', 'Shanghai', '200 Wujiaochang Road', 1, DATE_SUB(@now, INTERVAL 42 DAY), DATE_SUB(@now, INTERVAL 42 DAY));
 
 INSERT INTO store (
-    store_id, name, city, address, description, image_url, is_open, created_at, updated_at
+    store_id, name, cuisine_type, description, logo_url, city, address, phone,
+    opening_hours, is_open, created_at, updated_at
 )
 VALUES
-    (1, 'QuickBite Central Kitchen', 'Shanghai', '18 People Road, Huangpu', 'Signature meals and fresh drinks prepared to order.', '/api/files/stores/quickbite-central.jpg', 1, DATE_SUB(@now, INTERVAL 120 DAY), DATE_SUB(@now, INTERVAL 5 DAY)),
-    (2, 'QuickBite Riverside', 'Shanghai', '66 Binjiang Avenue, Pudong', 'Riverside kitchen serving bowls, noodles, and coffee.', '/api/files/stores/quickbite-riverside.jpg', 1, DATE_SUB(@now, INTERVAL 100 DAY), DATE_SUB(@now, INTERVAL 3 DAY)),
-    (3, 'QuickBite Jing''an Express', 'Shanghai', '12 Jiaozhou Road, Jing''an', 'Compact neighborhood counter for lunch and dinner.', '/api/files/stores/quickbite-jingan.jpg', 1, DATE_SUB(@now, INTERVAL 65 DAY), DATE_SUB(@now, INTERVAL 2 DAY));
+    (1, 'QuickBite Central Kitchen', 'Chinese', 'Signature meals and fresh drinks prepared to order.', '/api/files/stores/quickbite-central.jpg', 'Shanghai', '18 People Road, Huangpu', '021-55501001', '10:00-22:00', 1, DATE_SUB(@now, INTERVAL 120 DAY), DATE_SUB(@now, INTERVAL 5 DAY)),
+    (2, 'QuickBite Riverside', 'Asian fusion', 'Riverside kitchen serving bowls, noodles, and coffee.', '/api/files/stores/quickbite-riverside.jpg', 'Shanghai', '66 Binjiang Avenue, Pudong', '021-55501002', '10:30-21:30', 1, DATE_SUB(@now, INTERVAL 100 DAY), DATE_SUB(@now, INTERVAL 3 DAY)),
+    (3, 'QuickBite Jing''an Express', 'Fast casual', 'Compact neighborhood counter for lunch and dinner.', '/api/files/stores/quickbite-jingan.jpg', 'Shanghai', '12 Jiaozhou Road, Jing''an', '021-55501003', '11:00-20:30', 1, DATE_SUB(@now, INTERVAL 65 DAY), DATE_SUB(@now, INTERVAL 2 DAY));
 
 INSERT INTO merchant_store (user_id, store_id, created_at)
 VALUES
@@ -41,17 +42,17 @@ VALUES
     (2, 3, DATE_SUB(@now, INTERVAL 65 DAY));
 
 INSERT INTO menu_category (
-    category_id, store_id, name, parent_id, sort_order, created_at, updated_at
+    category_id, store_id, name, parent_id, sort_order
 )
 VALUES
-    (1, 1, 'Mains', NULL, 1, DATE_SUB(@now, INTERVAL 120 DAY), DATE_SUB(@now, INTERVAL 20 DAY)),
-    (2, 1, 'Drinks', NULL, 2, DATE_SUB(@now, INTERVAL 120 DAY), DATE_SUB(@now, INTERVAL 20 DAY)),
-    (3, 2, 'Bowls', NULL, 1, DATE_SUB(@now, INTERVAL 100 DAY), DATE_SUB(@now, INTERVAL 15 DAY)),
-    (4, 2, 'Drinks', NULL, 2, DATE_SUB(@now, INTERVAL 100 DAY), DATE_SUB(@now, INTERVAL 15 DAY)),
-    (5, 3, 'Lunch Sets', NULL, 1, DATE_SUB(@now, INTERVAL 65 DAY), DATE_SUB(@now, INTERVAL 5 DAY)),
-    (6, 3, 'Drinks', NULL, 2, DATE_SUB(@now, INTERVAL 65 DAY), DATE_SUB(@now, INTERVAL 5 DAY)),
-    (7, 1, 'Rice Bowls', 1, 1, DATE_SUB(@now, INTERVAL 110 DAY), DATE_SUB(@now, INTERVAL 20 DAY)),
-    (8, 2, 'Noodle Bowls', 3, 1, DATE_SUB(@now, INTERVAL 95 DAY), DATE_SUB(@now, INTERVAL 15 DAY));
+    (1, 1, 'Mains', NULL, 1),
+    (2, 1, 'Drinks', NULL, 2),
+    (3, 2, 'Bowls', NULL, 1),
+    (4, 2, 'Drinks', NULL, 2),
+    (5, 3, 'Lunch Sets', NULL, 1),
+    (6, 3, 'Drinks', NULL, 2),
+    (7, 1, 'Rice Bowls', 1, 1),
+    (8, 2, 'Noodle Bowls', 3, 1);
 
 INSERT INTO menu_item (
     item_id, category_id, name, description, price, image_url, is_available, created_at, updated_at

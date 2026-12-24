@@ -24,7 +24,7 @@ CREATE INDEX idx_orders_store_status_updated
 
 -- Store analytics date windows and paid-order trend scans.
 CREATE INDEX idx_orders_store_status_created
-    ON orders (store_id, status, created_at, order_id);
+    ON orders (store_id, status, created_at, total_amount);
 
 -- Store-customer joins for set operations and relational division.
 CREATE INDEX idx_orders_store_user_status
@@ -33,10 +33,6 @@ CREATE INDEX idx_orders_store_user_status
 -- Order snapshot hydration ordered by stable detail ID.
 CREATE INDEX idx_order_item_order
     ON order_item (order_id, order_item_id);
-
--- Dish sales ranking and item deletion support.
-CREATE INDEX idx_order_item_item
-    ON order_item (item_id);
 
 -- Active courier workload and rest-transition checks.
 CREATE INDEX idx_delivery_courier_active
