@@ -26,3 +26,7 @@ dist-ssr/
 .docker-data/
 minio-data/
 mysql-data/
+
+# Local bd task database
+.beads/
+.beads.gate.lock
