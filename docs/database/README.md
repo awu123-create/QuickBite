@@ -2,22 +2,19 @@
 
 ## 内容
 
-- `docker/database/Dockerfile`：基于 `mysql:8.4` 的数据库镜像，固定
-  `utf8mb4`、`utf8mb4_0900_ai_ci` 与 `+08:00` 时区，并把建表脚本和迁移文件
-  放入镜像。
-- `backend/src/main/resources/db/migration`：Flyway 迁移源文件：
+- 根目录 `docker-compose.yml`：统一容器编排入口，`mysql` 服务直接使用官方
+  `mysql:8.4` 镜像，并配置 `utf8mb4`、`utf8mb4_0900_ai_ci` 与 `+08:00` 时区。
+- `backend/src/main/resources/db/migration`：唯一的 Flyway 迁移源文件：
   - `V1__create_tables.sql`：13 张业务表的字段与物理类型；
   - `V2__add_constraints.sql`：主键、`AUTO_INCREMENT`、外键、唯一约束与
     `CHECK` 约束；
   - `V3__create_indexes.sql`：按真实查询谓词建立的组合索引；
   - `V4__seed_data.sql`：英文演示数据与动态时间。
-- `db/schema.sql`：`V1-V3` 的合并导出，便于课程报告核对与人工检查。
-- `db/seed.sql`：`V4` 的合并导出。
+- `docs/database/ldm.png`、`docs/database/pdm.png`：数据库逻辑模型与物理模型。
 
 ## 启动数据库
 
 ```bash
-docker compose build mysql
 docker compose up -d mysql
 docker compose ps
 ```
@@ -34,9 +31,9 @@ docker compose ps
 
 ## 迁移方式
 
-数据库镜像负责提供 MySQL 8.4 运行环境；业务 schema 由 Spring Boot 的
-Flyway 启动流程执行 `backend/src/main/resources/db/migration` 下的版本化迁移。
-镜像不会在 `/docker-entrypoint-initdb.d` 重复执行 SQL，避免后续接入后端时
+根目录 `docker-compose.yml` 只启动官方 MySQL 8.4 容器；业务 schema 由 Spring
+Boot 的 Flyway 启动流程执行 `backend/src/main/resources/db/migration` 下的版本化迁移。
+Compose 不会在 `/docker-entrypoint-initdb.d` 重复执行 SQL，避免后续接入后端时
 出现“非空 schema 但没有 `flyway_schema_history`”的冲突。
 
 如需在独立数据库上人工校验，可按版本顺序执行：
@@ -51,9 +48,8 @@ docker compose exec -T mysql \
 
 ## V3 索引验证
 
-[db/verify_indexes.sql](../../db/verify_indexes.sql) 保存了与接口、订单工作台和经营看板对应的代表查询。
 在 MySQL 8.4.13 临时验证库中，使用 V4 种子并额外加入 5,000 条订单、500 条待抢配送样本，
-执行 `EXPLAIN ANALYZE` 后观察到：
+对接口、订单工作台和经营看板对应的代表查询执行 `EXPLAIN ANALYZE` 后观察到：
 
 | V3 索引 | 查询计划 |
 |---|---|
@@ -73,6 +69,6 @@ docker compose exec -T mysql \
 
 ## 后续接入说明
 
-当前分支只负责数据库镜像与 SQL。main 上现有 Spring Boot 脚手架仍使用
+当前分支只负责数据库与 Compose 中的数据库服务。main 上现有 Spring Boot 脚手架仍使用
 PostgreSQL 驱动；后续接入本数据库的分支需要把 JDBC URL、驱动和 Flyway 模块
 切换为 MySQL（`mysql-connector-j`、`flyway-mysql`）。

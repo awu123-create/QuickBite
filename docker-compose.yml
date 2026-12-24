@@ -2,11 +2,14 @@ name: quickbite
 
 services:
   mysql:
-    build:
-      context: .
-      dockerfile: docker/database/Dockerfile
-    image: quickbite-mysql:8.4
+    image: mysql:8.4
     container_name: quickbite-mysql
+    restart: unless-stopped
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-quickbite}
       MYSQL_USER: ${MYSQL_USER:-quickbite}

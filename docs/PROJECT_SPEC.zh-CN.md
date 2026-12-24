@@ -62,7 +62,7 @@
 | **成员 1**<br>认证、门店与菜单后台 | 三角色注册（含商家注册建首店、骑手注册建档）与登录鉴权 → 个人资料与地址簿完整物理 CRUD → 商家新增门店、分类树与菜品管理（MinIO 传图、上下架与物理删除） | `/login`<br>`/profile`<br>`/merchant/menu` | **模块**：`AuthController`、`AddressController`、`CatalogController`、`MerchantStoreController`、`MerchantMenuController`、`AuthService`、`StorageService`<br>**主责写表（6 张 + 骑手注册初始化）**：`app_user`、`customer_address`、`store`、`merchant_store`、`menu_category`、`menu_item`（骑手注册同事务初始化 `courier`） | • 用户管理（10 分）与实体完整 CRUD（10 分）实现<br>• 英文 Report Part 1（需求分析与角色用例，10 分） |
 | **成员 2**<br>搜店点餐与两步收银 | 首页搜店搜菜 → 门店菜单浏览与本店购物车抽屉 → 确认页锁单快照（`PENDING_PAYMENT`）→ 独立收银台付款（`PAID`）→ 订单列表（继续付款 / 未付取消 `CANCELLED`） | `/`<br>`/stores/:id`<br>`/checkout`<br>`/pay/:orderId`<br>`/orders` | **模块**：`CartController`、`OrderController`<br>**主责写表（3 张 · 管 `PAID` 及之前订单事务）**：`cart_item`、`orders`（创建、`PAID`、`CANCELLED`）、`order_item` | • 锁单快照（地址/菜名/单价）与独立收银两步事务控制<br>• 英文 Report 系统架构与交易事务设计章节 |
 | **成员 3**<br>实时履约 SSE 与评价 | 商家实时接单备餐与出餐建配送单 → 骑手改车型/切开工开关与原子抢单取送 → 顾客 SSE 进度条与骑手小地图 → 送达后多图评价（图片存 MinIO） | `/merchant/orders`<br>`/courier`<br>`/orders/:id` | **模块**：`MerchantOrderController`、`CourierController`、`ReviewController`、`SseNotificationListener`、`SseHub`<br>**主责写表（4 张 + `PAID` 之后订单履约状态）**：`courier`、`delivery`、`review`、`review_image`，并在接单/出餐/取送事务内条件推进 `orders.status` | • 三端实时联动演示（10 分）与并发原子抢单校验<br>• 英文 Report 界面体验章节 + 英文汇报 PPT（10 分） |
-| **成员 4**<br>正向建模与经营看板 | Navicat LDM → 3NF → PDM 正向数据库建模 → Flyway 三段式 MySQL DDL 与英文种子脚本 → 商家端经营数据看板（无裸露 SQL 承载九类复杂查询） | `/merchant/analytics` | **模块**：`MerchantAnalyticsController`<br>**表权限**：只读查询全部 13 张表（按授权 `storeId` 过滤，不写业务表），担任 Flyway 迁移脚本、`schema.sql` 与 `seed.sql` 唯一维护人 | • LDM + 3NF 关系模式 + PDM（30 分）<br>• 三段式 DDL + 九类 SQL 查询结果（30 分）<br>• 英文 Report Part 2 & 3 撰写与全文统稿 |
+| **成员 4**<br>正向建模与经营看板 | Navicat LDM → 3NF → PDM 正向数据库建模 → Flyway 三段式 MySQL DDL 与英文种子脚本 → 商家端经营数据看板（无裸露 SQL 承载九类复杂查询） | `/merchant/analytics` | **模块**：`MerchantAnalyticsController`<br>**表权限**：只读查询全部 13 张表（按授权 `storeId` 过滤，不写业务表），担任 Flyway 迁移脚本（`V1-V4`）唯一维护人 | • LDM + 3NF 关系模式 + PDM（30 分）<br>• 三段式 DDL + 九类 SQL 查询结果（30 分）<br>• 英文 Report Part 2 & 3 撰写与全文统稿 |
 
 *注：小组组长负责在截止前统一核验英文报告（含答题纸封面全员签名附件）、代码与英文 PPT，按 `TeamName_AssignmentName.zip` 命名提交。*
 
@@ -81,7 +81,7 @@
   - `V1__create_tables.sql`：纯 `CREATE TABLE` 字段与物理类型定义；
   - `V2__add_constraints.sql`：`ALTER TABLE` 添加主键（添加主键后再声明自增列的 `AUTO_INCREMENT`）、外键（`RESTRICT / CASCADE / SET NULL`）、`UNIQUE` 与 `VARCHAR(32)` 状态/数值 `CHECK` 约束；
   - `V3__create_indexes.sql`：对照已落地的四端接口与经营看板真实 SQL 中的 `WHERE / JOIN / ORDER BY` 条件建立组合索引，并通过 `EXPLAIN ANALYZE` 实测确认命中，严禁脱离查询拍脑袋堆砌冗余索引或重复给主键/`UNIQUE` 首列建索引；
-  - `V4__seed_data.sql`：全英文种子数据，同时导出合并版 `db/schema.sql` 供课程报告核对。
+  - `V4__seed_data.sql`：唯一 seed 来源，包含全英文动态时间演示数据。
 - **显式原生 SQL 与并发条件更新**：业务读写与经营看板查询均使用 `JdbcClient` 可读原生 SQL；搜店搜菜使用 `EXISTS` 半连接避免多表 `LEFT JOIN + DISTINCT` 行数膨胀；列表查询先分页取主单再用 `WHERE order_id IN (...)` 批量取明细；骑手抢单须使用单条原子 `UPDATE delivery SET courier_id = :uid, assigned_at = NOW() WHERE order_id = :oid AND courier_id IS NULL`（校验受影响行数 `== 1`，冲突返回 `409`）。
 - **全英文动态时间种子数据**：种子数据中的门店、分类、菜品与评价统一使用英文，时间字段基于 `NOW() - INTERVAL ...` 动态生成，预置同一商家管理多家门店及覆盖单店全部非空菜单分类的顾客订单样本，保证单店除法查询与集合运算结果稳定非空。
 
