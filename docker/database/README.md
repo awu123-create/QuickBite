@@ -49,6 +49,28 @@ docker compose exec -T mysql \
 
 其余 `V2-V4` 使用相同方式依次执行。
 
+## V3 索引验证
+
+[db/verify_indexes.sql](../../db/verify_indexes.sql) 保存了与接口、订单工作台和经营看板对应的代表查询。
+在 MySQL 8.4.13 临时验证库中，使用 V4 种子并额外加入 5,000 条订单、500 条待抢配送样本，
+执行 `EXPLAIN ANALYZE` 后观察到：
+
+| V3 索引 | 查询计划 |
+|---|---|
+| `idx_customer_address_user_default` | `customer_address` index lookup（`user_id`） |
+| `idx_menu_category_store_parent_sort` | `menu_category` index lookup（`store_id`） |
+| `idx_menu_item_category_available` | `menu_item` index lookup（`category_id, is_available`） |
+| `idx_orders_user_created` | `orders` index lookup（`user_id`，720 行） |
+| `idx_orders_store_status_updated` | `orders` covering index lookup（`store_id, status`，84 行） |
+| `idx_orders_store_status_created` | `orders` covering index range scan（30 天窗口，119 行） |
+| `idx_orders_store_user_status` | `orders` covering index lookup（客群集合，1,676 行） |
+| `idx_order_item_order` | `order_item` index range scan（批量订单明细，6 行） |
+| `idx_delivery_courier_active` | `delivery` index lookup（`courier_id, delivered_at IS NULL`） |
+| `idx_delivery_pool_unclaimed` | `delivery` covering index lookup（`courier_id IS NULL`，501 行） |
+
+`order_item.item_id` 不再重复创建 V3 索引，MySQL 为外键 `fk_order_item_item` 自动建立的索引已经覆盖
+菜品销量聚合查询。验证用扩展数据只存在于临时库，不进入 V4 种子。
+
 ## 后续接入说明
 
 当前分支只负责数据库镜像与 SQL。main 上现有 Spring Boot 脚手架仍使用
