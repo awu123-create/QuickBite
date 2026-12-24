@@ -103,10 +103,10 @@ Controller / Transactional Service
 
 ### 1. 事件结构
 
-领域事件契约固定位于 `com.quickbite.realtime.event`，字段命名固定如下：
+领域事件契约固定位于 `com.quickbite.sse.event`，字段命名固定如下：
 
 ```java
-package com.quickbite.realtime.event;
+package com.quickbite.sse.event;
 
 public record OrderStatusChangedEvent(
         long orderId,

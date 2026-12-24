@@ -20,10 +20,10 @@
  * 3. 构造状态事件和配送池事件并断言其字段形状。
  * 本测试是纯 Java 契约测试，不启动 Spring 上下文，也不连接数据库。
  */
-package com.quickbite.realtime.domain;
+package com.quickbite.sse.domain;
 
-import com.quickbite.realtime.event.DeliveryPoolChangedEvent;
-import com.quickbite.realtime.event.OrderStatusChangedEvent;
+import com.quickbite.sse.event.DeliveryPoolChangedEvent;
+import com.quickbite.sse.event.OrderStatusChangedEvent;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

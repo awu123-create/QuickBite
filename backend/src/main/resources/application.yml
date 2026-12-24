@@ -2,9 +2,11 @@ spring:
   application:
     name: quickbite
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/quickbite}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/quickbite?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
     username: ${DB_USERNAME:quickbite}
     password: ${DB_PASSWORD:quickbite}
+    hikari:
+      connection-init-sql: SET time_zone = '+08:00'
   flyway:
     enabled: true
     locations: classpath:db/migration
