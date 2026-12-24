@@ -1,4 +1,4 @@
-package com.quickbite.realtime.domain;
+package com.quickbite.sse.domain;
 
 import java.time.Instant;
 

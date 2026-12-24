@@ -1,4 +1,4 @@
-package com.quickbite.realtime.event;
+package com.quickbite.sse.event;
 
 import java.time.Instant;
 
@@ -10,7 +10,7 @@ import java.time.Instant;
  *
  * @param orderId 发生状态变更的订单 ID
  * @param storeId 订单所属门店 ID，用于定位对应商家的 SSE 频道
- * @param status 变更后的订单状态名称，取值与 {@link com.quickbite.realtime.domain.OrderStatus} 一致
+ * @param status 变更后的订单状态名称，取值与 {@link com.quickbite.sse.domain.OrderStatus} 一致
  * @param occurredAt 状态变更发生时间，使用 UTC 时间点 {@link Instant}
  */
 public record OrderStatusChangedEvent(

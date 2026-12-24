@@ -1,4 +1,4 @@
-package com.quickbite.common;
+package com.quickbite.sse.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

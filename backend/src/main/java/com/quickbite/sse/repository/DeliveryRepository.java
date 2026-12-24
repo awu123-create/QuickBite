@@ -1,7 +1,7 @@
-package com.quickbite.realtime.repository;
+package com.quickbite.sse.repository;
 
-import com.quickbite.common.JdbcTime;
-import com.quickbite.realtime.domain.Delivery;
+import com.quickbite.sse.domain.Delivery;
+import com.quickbite.sse.persistence.JdbcTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 

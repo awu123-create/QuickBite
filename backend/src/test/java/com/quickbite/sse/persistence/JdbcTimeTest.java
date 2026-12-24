@@ -14,7 +14,7 @@
  * 2. 断言得到的 UTC Instant 与固定值相等。
  * 3. 传入 null 并断言返回 null。
  */
-package com.quickbite.common;
+package com.quickbite.sse.persistence;
 
 import org.junit.jupiter.api.Test;
 

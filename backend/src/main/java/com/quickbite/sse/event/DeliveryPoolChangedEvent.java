@@ -1,4 +1,4 @@
-package com.quickbite.realtime.event;
+package com.quickbite.sse.event;
 
 import java.time.Instant;
 
@@ -11,7 +11,7 @@ import java.time.Instant;
  * @param orderId 配送单对应的订单 ID
  * @param storeId 订单所属门店 ID
  * @param action 配送池变更动作名称，取值与
- *               {@link com.quickbite.realtime.domain.DeliveryPoolAction} 一致
+ *               {@link com.quickbite.sse.domain.DeliveryPoolAction} 一致
  * @param occurredAt 变更发生时间，使用 UTC 时间点 {@link Instant}
  */
 public record DeliveryPoolChangedEvent(

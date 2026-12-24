@@ -38,7 +38,7 @@
 
 ## 已冻结契约
 
-- 事件 record 包名：`com.quickbite.realtime.event`
+- 事件 record 包名：`com.quickbite.sse.event`
 - 应用统一时区：`Asia/Shanghai`
 - 骑手车型：`BICYCLE`、`EBIKE`、`MOTORCYCLE`
 - 评价图片：每条评价 `0` 至 `6` 张，允许不上传图片；单张不超过 `5 MB`；仅允许 `image/jpeg`、`image/png`、`image/webp`

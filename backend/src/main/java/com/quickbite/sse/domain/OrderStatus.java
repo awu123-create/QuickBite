@@ -1,4 +1,4 @@
-package com.quickbite.realtime.domain;
+package com.quickbite.sse.domain;
 
 /**
  * 订单状态枚举，对应订单表的 {@code status} 字段，是订单状态机的唯一事实来源。

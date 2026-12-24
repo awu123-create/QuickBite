@@ -19,13 +19,13 @@
  * 2. 通过仓储读取种子对象并断言字段、空值和 UTC 时间映射。
  * 3. 在事务内执行更新、抢单、取餐、送达、评价与多图写入，随后断言返回值及关联记录。
  */
-package com.quickbite.realtime.repository;
+package com.quickbite.sse.repository;
 
-import com.quickbite.realtime.domain.Courier;
-import com.quickbite.realtime.domain.Delivery;
-import com.quickbite.realtime.domain.Review;
-import com.quickbite.realtime.domain.ReviewImage;
-import com.quickbite.realtime.domain.VehicleType;
+import com.quickbite.sse.domain.Courier;
+import com.quickbite.sse.domain.Delivery;
+import com.quickbite.sse.domain.Review;
+import com.quickbite.sse.domain.ReviewImage;
+import com.quickbite.sse.domain.VehicleType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package com.quickbite.realtime.domain;
+package com.quickbite.sse.domain;
 
 /**
  * 骑手待抢配送池的变更动作，用于说明配送池刷新信号产生的原因。

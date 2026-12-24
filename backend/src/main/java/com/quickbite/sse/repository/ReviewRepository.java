@@ -1,8 +1,8 @@
-package com.quickbite.realtime.repository;
+package com.quickbite.sse.repository;
 
-import com.quickbite.common.JdbcTime;
-import com.quickbite.realtime.domain.Review;
-import com.quickbite.realtime.domain.ReviewImage;
+import com.quickbite.sse.domain.Review;
+import com.quickbite.sse.domain.ReviewImage;
+import com.quickbite.sse.persistence.JdbcTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;

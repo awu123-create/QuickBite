@@ -1,4 +1,4 @@
-package com.quickbite.realtime.domain;
+package com.quickbite.sse.domain;
 
 /**
  * 骑手车型枚举，对应骑手表 {@code vehicle_type} 字段的合法取值。
