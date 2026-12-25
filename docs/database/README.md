@@ -71,5 +71,5 @@ docker compose exec -T mysql \
 
 Spring Boot 已使用 `mysql-connector-j` 与 `flyway-mysql`，默认 JDBC URL 指向根目录
 Compose 中的 MySQL 8.4 服务，并通过 Hikari `connection-init-sql` 将会话时区固定为
-`+08:00`。`Courier`、`Delivery`、`Review` 与 `ReviewImage` 运行时对象由
-`com.quickbite.sse.repository` 下的 `JdbcClient` 仓储映射到对应表。
+`+08:00`。`Courier`、`Delivery`、`Review` 与 `ReviewImage` 运行时对象分别由
+`com.quickbite.modules.{courier,delivery,review}.internal` 下的 `JdbcClient` 仓储映射到对应表。

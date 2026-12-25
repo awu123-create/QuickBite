@@ -85,7 +85,7 @@
 
 ## 四、建议实施顺序
 
-1. 在 `com.quickbite.sse` 下实现 `SseHub` 和连接生命周期测试。
+1. 在 `com.quickbite.platform.sse` 下实现 `SseHub` 和连接生命周期测试。
 2. 实现监听器、事件路由和事务提交/回滚测试。
 3. 实现商家订单 DTO、快照查询和批量明细加载。
 4. 实现接单/出餐事务、唯一配送记录和并发测试。
@@ -95,7 +95,7 @@
 
 ## 五、实现边界
 
-- 新代码统一放在 `com.quickbite.sse` 下，与账号、门店菜单、看板等模块隔离。
+- 新代码按模块边界放入 `com.quickbite.platform.{api,sse}`、`com.quickbite.modules.order` 与 `com.quickbite.modules.delivery`，与账号、门店菜单、看板等模块隔离。
 - 继续使用 `JdbcClient` 显式 SQL，不新增隐藏 SQL 的 ORM。
 - 只更新成员 3 负责的订单履约状态和 `delivery`；其他表只读。
 - 需要其他模块改动时，记录接口缺口，不直接跨模块修改。

@@ -1,21 +1,37 @@
 {
   "name": "quickbite-frontend",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "api:generate": "orval --config ./orval.config.ts && oxfmt src/shared/api/generated",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "openapi:lint": "redocly lint ../api/openapi/openapi.yaml --config ../redocly.yaml",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
     "@lucide/vue": "^1.94.0",
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@redocly/cli": "2.99.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.15.0",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/tsconfig": "^0.9.1",
+    "orval": "8.50.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.3.14"
   }
 }

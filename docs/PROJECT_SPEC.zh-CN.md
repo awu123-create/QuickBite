@@ -38,7 +38,7 @@
 
 | 层级 | 选型 | 用途与约定 |
 |---|---|---|
-| **前端** | Vue 3 + Vue Router 4 + Tailwind CSS 4 + 原生 CSS/JS | 单页应用，保留自定义样式与原生表单校验；内置轻量 `EN \| 中文` 界面文案切换（**默认 `EN`**） |
+| **前端** | Vue 3 + TypeScript + Vue Router 4 + Tailwind CSS 4 + 原生 CSS | 单页应用，保留自定义样式与原生表单校验；内置轻量 `EN \| 中文` 界面文案切换（**默认 `EN`**） |
 | **后端** | Java 21 + Spring Boot 3.5（Spring Web + `JdbcClient` + Flyway） | `JdbcClient` 显式编写原生 SQL 映射 Java `record`；Flyway 自动管理三段式 DDL 与种子版本迁移 |
 | **登录鉴权** | `BCrypt` + Spring `HttpSession`（`HttpOnly; SameSite=Lax` Cookie） | 同源代理下普通 `fetch` 请求与浏览器原生 `EventSource` 自动携带登录会话 |
 | **事件与实时推送** | Spring `ApplicationEvent` + `SseEmitter` + 原生 `EventSource` | 业务事务内发布领域事件，`@TransactionalEventListener(AFTER_COMMIT)` 提交后向订单与配送页面推送信号 |
@@ -61,7 +61,7 @@
 |---|---|---|---|---|
 | **成员 1**<br>认证、门店与菜单后台 | 三角色注册（含商家注册建首店、骑手注册建档）与登录鉴权 → 个人资料与地址簿完整物理 CRUD → 商家新增门店、分类树与菜品管理（MinIO 传图、上下架与物理删除） | `/login`<br>`/profile`<br>`/merchant/menu` | **模块**：`AuthController`、`AddressController`、`CatalogController`、`MerchantStoreController`、`MerchantMenuController`、`AuthService`、`StorageService`<br>**主责写表（6 张 + 骑手注册初始化）**：`app_user`、`customer_address`、`store`、`merchant_store`、`menu_category`、`menu_item`（骑手注册同事务初始化 `courier`） | • 用户管理（10 分）与实体完整 CRUD（10 分）实现<br>• 英文 Report Part 1（需求分析与角色用例，10 分） |
 | **成员 2**<br>搜店点餐与两步收银 | 首页搜店搜菜 → 门店菜单浏览与本店购物车抽屉 → 确认页锁单快照（`PENDING_PAYMENT`）→ 独立收银台付款（`PAID`）→ 订单列表（继续付款 / 未付取消 `CANCELLED`） | `/`<br>`/stores/:id`<br>`/checkout`<br>`/pay/:orderId`<br>`/orders` | **模块**：`CartController`、`OrderController`<br>**主责写表（3 张 · 管 `PAID` 及之前订单事务）**：`cart_item`、`orders`（创建、`PAID`、`CANCELLED`）、`order_item` | • 锁单快照（地址/菜名/单价）与独立收银两步事务控制<br>• 英文 Report 系统架构与交易事务设计章节 |
-| **成员 3**<br>实时履约 SSE 与评价 | 商家实时接单备餐与出餐建配送单 → 骑手改车型/切开工开关与原子抢单取送 → 顾客 SSE 进度条与骑手小地图 → 送达后多图评价（图片存 MinIO） | `/merchant/orders`<br>`/courier`<br>`/orders/:id` | **模块**：`MerchantOrderController`、`CourierController`、`ReviewController`、`SseNotificationListener`、`SseHub`<br>**主责写表（4 张 + `PAID` 之后订单履约状态）**：`courier`、`delivery`、`review`、`review_image`，并在接单/出餐/取送事务内条件推进 `orders.status` | • 三端实时联动演示（10 分）与并发原子抢单校验<br>• 英文 Report 界面体验章节 + 英文汇报 PPT（10 分） |
+| **成员 3**<br>实时履约 SSE 与评价 | 商家实时接单备餐与出餐建配送单 → 骑手改车型/切开工开关与原子抢单取送 → 顾客 SSE 进度条与骑手小地图 → 送达后多图评价（图片存 MinIO） | `/merchant/orders`<br>`/courier`<br>`/orders/:id` | **模块**：`MerchantOrderController`、`CourierController`、`OrderTrackingController`、`ReviewController`、`SseNotificationListener`、`SseHub`<br>**主责写表（4 张 + `PAID` 之后订单履约状态）**：`courier`、`delivery`、`review`、`review_image`，并在接单/出餐/取送事务内条件推进 `orders.status` | • 三端实时联动演示（10 分）与并发原子抢单校验<br>• 英文 Report 界面体验章节 + 英文汇报 PPT（10 分） |
 | **成员 4**<br>正向建模与经营看板 | Navicat LDM → 3NF → PDM 正向数据库建模 → Flyway 三段式 MySQL DDL 与英文种子脚本 → 商家端经营数据看板（无裸露 SQL 承载九类复杂查询） | `/merchant/analytics` | **模块**：`MerchantAnalyticsController`<br>**表权限**：只读查询全部 13 张表（按授权 `storeId` 过滤，不写业务表），担任 Flyway 迁移脚本（`V1-V4`）唯一维护人 | • LDM + 3NF 关系模式 + PDM（30 分）<br>• 三段式 DDL + 九类 SQL 查询结果（30 分）<br>• 英文 Report Part 2 & 3 撰写与全文统稿 |
 
 *注：小组组长负责在截止前统一核验英文报告（含答题纸封面全员签名附件）、代码与英文 PPT，按 `TeamName_AssignmentName.zip` 命名提交。*
@@ -105,8 +105,7 @@
 - **测试类与方法注释**：测试类用 Javadoc 概括测试目标，每个 `@Test` 方法用一句话说明要验证的契约；不写复述代码的逐行注释。
 - **一致性与边界**：字段、枚举、测试数据或契约变化时必须同步更新注释；注释不得包含凭据、个人敏感信息或 AI 生成署名，只解释意图、约束与非显然原因。
 
-### 7. API 文档拆分与 OpenAPI 文件归属
-- **四模块四文件**：`docs/api/openapi` 下按四名成员负责的四个业务模块维护四份模块级 OpenAPI 文件，一人一份、总计四份；每名成员只修改自己负责的 OpenAPI 文件，不把四个模块合并成一个大文件。
-- **模块分工**：成员 1 维护账号、门店与菜单模块；成员 2 维护搜店、购物车、锁单与收银结算模块；成员 3 维护实时履约、SSE、订单追踪与评价模块，当前文件为 `docs/api/openapi/sse.yaml`；成员 4 维护商家经营数据看板与复杂查询模块。
-- **统一规范**：四份文件统一使用 OpenAPI 3.0.3；同源 Cookie 会话鉴权使用 `cookieAuth`，普通 REST 使用统一 `{ code, message, data }` 响应信封；各文件按模块权限和部署环境声明 `servers` 与错误响应。
-- **增量维护**：其他模块的文件由对应负责人在接口契约设计完成后按 `<module>.yaml` 命名补入，当前不创建空占位文件；公共字段或鉴权契约变化时，四名模块负责人需同步各自的 OpenAPI 文件。
+### 7. 模块目录边界、OpenAPI 分片合并与工程门禁（Closed Decisions）
+- **细粒度业务模块与 `internal` 封装**：后端划分为纯技术底座 `com.quickbite.platform.{api,session,persistence,sse,storage}` 与 11 个单概念业务模块 `com.quickbite.modules.{auth,address,store,menu,media,cart,order,courier,delivery,review,analytics}`（未动工模块不预建空目录）。模块根包仅暴露跨模块最小公开契约（如 `OrderStatus`、`OrderStatusChangedEvent`、`VehicleType`、`DeliveryPoolAction`、`DeliveryPoolChangedEvent`），内部实现统一收进 `modules.<module>.internal`，由 ArchUnit（`ModuleArchitectureTest`）机械守护无环依赖、`internal` 封装与 13 张表写操作归属独占。前端对齐同名分层 `frontend/src/{app,shell,pages,features,shared}`，`features/*` 之间严禁横向互引（由 `oxlint` `no-restricted-imports` 强制拦截），仅在 `pages/` 薄路由层组装。
+- **OpenAPI 概念分片、唯一合并产物与 Orval 客户端生成**：接口契约统一置于仓库根目录 `api/openapi/`。`api/openapi/spec/document.yaml` 维护顶层元数据与 `cookieAuth`；`api/openapi/spec/shared.yaml` 维护全局唯一的 `SuccessMeta`、`ErrorResponse`、公共响应、参数与跨模块枚举；各业务概念按 `<module>.yaml` 独立维护分片（如 `courier.yaml`、`delivery.yaml`、`review.yaml`，其余模块随契约定稿增补，不建空占位文件），通过 `scripts/bundle-openapi.sh` 确定性合并生成唯一发布契约 `api/openapi/openapi.yaml`，并由 Orval（`frontend/orval.config.ts`）自动生成前端 `fetch` 请求函数、TS 模型与 Zod 请求参数校验至 `frontend/src/shared/api/generated/`（`make openapi-check` 同时拦截合并产物与生成客户端漂移，禁止手工编辑生成文件）。
+- **统一构建与快慢分层门禁**：根目录 `Makefile` 提供统一命令入口（`make setup-hooks`、`make check`、`make backend-it`）。本地 `pre-commit` 仅针对暂存改动执行增量快筛与 `commit-msg` 英文 Conventional Commits 校验；GitHub Actions CI 分设无容器快速门禁 `verify`（Gitleaks、Flyway 已合入迁移不可变检查、OpenAPI 零漂移与 Redocly 校验、后端 Spotless/Checkstyle/Error Prone/ArchUnit/单测、前端 `oxfmt`/`oxlint`/`vue-tsc`/`vite build`）与真实 MySQL 8.4 集成门禁 `integration-test`（`QUICKBITE_IT=true`）。
