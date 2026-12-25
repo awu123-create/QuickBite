@@ -38,6 +38,6 @@ CREATE INDEX idx_order_item_order
 CREATE INDEX idx_delivery_courier_active
     ON delivery (courier_id, delivered_at, order_id);
 
--- Unclaimed delivery-pool snapshot ordered by creation time.
+-- Unclaimed delivery-pool snapshot ordered by creation time (earliest ready first).
 CREATE INDEX idx_delivery_pool_unclaimed
-    ON delivery (courier_id, created_at DESC, order_id);
+    ON delivery (courier_id, created_at, order_id);
