@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档状态 | 初稿 v0.6 |
+| 文档状态 | 初稿 v0.7 |
 | 负责人 | 成员 3 |
 | 开发分支 | `docs/sse-design` |
 | 适用范围 | 商家订单工作台、骑手工作台、顾客订单实时进度、评价与晒图 |
@@ -21,6 +21,16 @@
 | [04-frontend-realtime.md](./04-frontend-realtime.md) | 快照与 SSE 时序、连接管理器、三个页面交互、SVG 骑手模拟小地图、多语言 |
 | [05-security-testing-and-plan.md](./05-security-testing-and-plan.md) | 鉴权与隐私、后端/数据库/前端测试、联动演示脚本、实施顺序、团队依赖与已冻结契约 |
 
+### 商家端子文档
+
+| 文档 | 内容 |
+|---|---|
+| [merchant/README.md](./merchant/README.md) | 成员 3 商家订单工作台的范围和边界 |
+| [merchant/01-business-flow.md](./merchant/01-business-flow.md) | 商家查看、接单、出餐的业务流程与状态规则 |
+| [merchant/02-dependencies-and-boundaries.md](./merchant/02-dependencies-and-boundaries.md) | 成员 3 视角下的外部接口依赖、可并行项与阻塞项 |
+| [merchant/03-implementation-now.md](./merchant/03-implementation-now.md) | 当前不等待即可实施的事项和建议顺序 |
+| [merchant/04-acceptance-and-testing.md](./merchant/04-acceptance-and-testing.md) | 商家端单元、集成、API、前端和三端验收用例 |
+
 ## 建议阅读顺序
 
 1. 先读 [模块架构与领域事件](./01-architecture-and-events.md)，确认职责边界和事件解耦方式。
@@ -28,6 +38,7 @@
 3. 契约评审时对照 [API 与 SSE 契约](./03-api-and-sse-contract.md)。
 4. 前端实现前阅读 [前端实时交互与页面设计](./04-frontend-realtime.md)。
 5. 联调与验收时使用 [安全、测试与实施计划](./05-security-testing-and-plan.md)。
+6. 实现商家订单工作台前阅读 [商家端子文档](./merchant/README.md)。
 
 ## 模块范围速览
 
@@ -52,6 +63,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.7 | 2026-12-24 | 新增 `docs/SSE/merchant` 子目录，拆分成员 3 商家端业务流程、依赖边界、实施项与验收测试 |
 | v0.6 | 2026-12-23 | 新增 OpenAPI 3.0.3 机器可读契约 `docs/api/openapi/sse.yaml`，覆盖 15 个 REST/SSE 操作 |
 | v0.5 | 2026-12-17 | 冻结事件包、时区、车型枚举、评价图片限制与不引入 Nginx 的部署决定 |
 | v0.4 | 2026-12-17 | 确认 SSE 接口统一使用 `/event` 后缀，移出待冻结事项 |
