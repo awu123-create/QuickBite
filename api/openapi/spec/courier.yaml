@@ -1,0 +1,102 @@
+paths:
+  /api/couriers/me:
+    get:
+      tags:
+        - Courier
+      summary: 获取当前骑手资料
+      description: 返回当前登录骑手的车型、听单状态和在途单数量。
+      operationId: getCourierProfile
+      responses:
+        '200':
+          description: 当前骑手资料与听单状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Courier
+      summary: 修改车型或听单状态
+      description: |
+        可选更新车型和听单状态，两个字段都可以省略。`isAvailable=false`
+        表示休息中，存在未送达在途单时返回 `409`，且不得改变状态。
+      operationId: updateCourierProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierUpdateRequest'
+            example:
+              vehicleType: EBIKE
+              isAvailable: false
+      responses:
+        '200':
+          description: 更新后的骑手资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierProfileResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    CourierProfile:
+      type: object
+      required:
+        - userId
+        - vehicleType
+        - isAvailable
+        - activeOrderCount
+        - createdAt
+        - updatedAt
+      properties:
+        userId:
+          type: integer
+          format: int64
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        isAvailable:
+          type: boolean
+          description: 是否处于听单中；false 表示休息中。
+        activeOrderCount:
+          type: integer
+          minimum: 0
+          description: 当前骑手未送达配送单数量，由 delivery 查询汇总得出。
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CourierProfileResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/CourierProfile'
+    CourierUpdateRequest:
+      type: object
+      description: 可选部分更新；两个字段都可以省略。
+      properties:
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+        isAvailable:
+          type: boolean

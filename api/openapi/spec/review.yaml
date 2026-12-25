@@ -1,0 +1,109 @@
+paths:
+  /api/orders/{orderId}/reviews:
+    post:
+      tags:
+        - Reviews
+      summary: 提交订单评价
+      description: |
+        仅订单所有者可在订单 `DELIVERED` 后提交一次评价。`order_id` 是评价主键，
+        重复提交返回 `409`。图片先经 `POST /api/files` 上传到 MinIO，此处只提交
+        0 至 6 个受控对象路径。
+      operationId: createReview
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+            example:
+              rating: 5
+              comment: Very fast delivery.
+              imageUrls:
+                - quickbite-media/reviews/2026/12/uuid-1.jpg
+                - quickbite-media/reviews/2026/12/uuid-2.jpg
+      responses:
+        '201':
+          description: 创建成功后的评价快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    ReviewCreateRequest:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 星级评分。
+        comment:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: 文字评价，可为空。
+        imageUrls:
+          type: array
+          maxItems: 6
+          description: 可省略或传空数组；按数组顺序写入 review_image.sort_order。
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+            description: 已上传到受控 MinIO 桶和对象前缀的图片路径。
+    Review:
+      type: object
+      required:
+        - orderId
+        - rating
+        - imageUrls
+        - createdAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 500
+          nullable: true
+        imageUrls:
+          type: array
+          maxItems: 6
+          description: 按 review_image.sort_order 排序的图片路径。
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        createdAt:
+          type: string
+          format: date-time
+    ReviewResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/Review'

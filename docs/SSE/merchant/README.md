@@ -27,7 +27,7 @@
 - [API 与 SSE 契约](../03-api-and-sse-contract.md)
 - [状态机与并发事务设计](../02-state-machine-and-transactions.md)
 - [前端实时交互与页面设计](../04-frontend-realtime.md)
-- [OpenAPI 机器可读契约](../../api/openapi/sse.yaml)
+- [OpenAPI 机器可读契约](../../../api/openapi/openapi.yaml)
 - [项目总规范](../../PROJECT_SPEC.zh-CN.md)
 
 ## 一句话边界
