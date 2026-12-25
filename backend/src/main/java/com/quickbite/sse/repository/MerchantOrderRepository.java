@@ -190,7 +190,10 @@ public class MerchantOrderRepository {
         if (rows.isEmpty()) {
             return List.of();
         }
-        List<Long> orderIds = rows.stream().map(OrderRow::orderId).toList();
+        List<Long> orderIds = new ArrayList<>(rows.size());
+        for (OrderRow row : rows) {
+            orderIds.add(row.orderId());
+        }
         Map<Long, List<OrderItemView>> itemsByOrder = loadItems(orderIds);
         return rows.stream()
                 .map(row -> row.toView(itemsByOrder.getOrDefault(row.orderId(), List.of())))

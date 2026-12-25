@@ -26,19 +26,22 @@ import com.quickbite.sse.repository.MerchantOrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -55,14 +58,13 @@ class MerchantOrderServiceTest {
     @Mock
     private DeliveryRepository deliveryRepository;
 
-    @Mock
-    private ApplicationEventPublisher eventPublisher;
-
+    private RecordingEventPublisher eventPublisher;
     private MerchantOrderService merchantOrderService;
 
     /** 初始化使用替身依赖的商家订单服务。 */
     @BeforeEach
     void setUp() {
+        eventPublisher = new RecordingEventPublisher();
         merchantOrderService = new MerchantOrderService(
                 merchantOrderRepository,
                 deliveryRepository,
@@ -94,12 +96,14 @@ class MerchantOrderServiceTest {
         MerchantOrderView result = merchantOrderService.acceptOrder(2L, 1012L);
 
         assertEquals(OrderStatus.PREPARING, result.status());
-        ArgumentCaptor<OrderStatusChangedEvent> eventCaptor =
-                ArgumentCaptor.forClass(OrderStatusChangedEvent.class);
-        verify(eventPublisher).publishEvent(eventCaptor.capture());
-        assertEquals(1012L, eventCaptor.getValue().orderId());
-        assertEquals(2L, eventCaptor.getValue().storeId());
-        assertEquals("PREPARING", eventCaptor.getValue().status());
+        assertEquals(1, eventPublisher.events().size());
+        OrderStatusChangedEvent event = assertInstanceOf(
+                OrderStatusChangedEvent.class,
+                eventPublisher.events().getFirst()
+        );
+        assertEquals(1012L, event.orderId());
+        assertEquals(2L, event.storeId());
+        assertEquals("PREPARING", event.status());
     }
 
     /** 出餐成功必须创建唯一配送记录并发布订单状态与配送池事件。 */
@@ -115,15 +119,17 @@ class MerchantOrderServiceTest {
         assertEquals(OrderStatus.READY, result.status());
         verify(deliveryRepository).create(1015L);
 
-        ArgumentCaptor<OrderStatusChangedEvent> statusEvent =
-                ArgumentCaptor.forClass(OrderStatusChangedEvent.class);
-        verify(eventPublisher).publishEvent(statusEvent.capture());
-        assertEquals("READY", statusEvent.getValue().status());
-
-        ArgumentCaptor<DeliveryPoolChangedEvent> poolEvent =
-                ArgumentCaptor.forClass(DeliveryPoolChangedEvent.class);
-        verify(eventPublisher).publishEvent(poolEvent.capture());
-        assertEquals("CREATED", poolEvent.getValue().action());
+        assertEquals(2, eventPublisher.events().size());
+        OrderStatusChangedEvent statusEvent = assertInstanceOf(
+                OrderStatusChangedEvent.class,
+                eventPublisher.events().get(0)
+        );
+        DeliveryPoolChangedEvent poolEvent = assertInstanceOf(
+                DeliveryPoolChangedEvent.class,
+                eventPublisher.events().get(1)
+        );
+        assertEquals("READY", statusEvent.status());
+        assertEquals("CREATED", poolEvent.action());
     }
 
     /** 接单条件更新失败且订单存在时不得发布事件。 */
@@ -139,7 +145,7 @@ class MerchantOrderServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, exception.status());
         assertEquals(40900, exception.code());
-        verifyNoInteractions(eventPublisher);
+        assertTrue(eventPublisher.events().isEmpty());
     }
 
     private static MerchantOrderView orderView(long orderId, OrderStatus status) {
@@ -160,5 +166,19 @@ class MerchantOrderServiceTest {
                 List.of(),
                 null
         );
+    }
+
+    private static final class RecordingEventPublisher implements ApplicationEventPublisher {
+
+        private final List<Object> events = new ArrayList<>();
+
+        @Override
+        public void publishEvent(@NonNull Object event) {
+            events.add(event);
+        }
+
+        private List<Object> events() {
+            return events;
+        }
     }
 }

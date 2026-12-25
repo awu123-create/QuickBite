@@ -1,6 +1,7 @@
 package com.quickbite.sse.service;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
 
 /**
  * 商家订单接口可预期的业务异常，携带对外 HTTP 状态与稳定业务错误码。
@@ -9,10 +10,11 @@ public final class MerchantOrderException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
+    @NonNull
     private final HttpStatus status;
     private final int code;
 
-    private MerchantOrderException(HttpStatus status, int code, String message) {
+    private MerchantOrderException(@NonNull HttpStatus status, int code, String message) {
         super(message);
         this.status = status;
         this.code = code;
@@ -21,6 +23,7 @@ public final class MerchantOrderException extends RuntimeException {
     /**
      * @return 对外 HTTP 状态
      */
+    @NonNull
     public HttpStatus status() {
         return status;
     }
