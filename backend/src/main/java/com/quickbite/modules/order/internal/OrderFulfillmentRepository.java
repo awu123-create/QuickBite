@@ -61,6 +61,40 @@ class OrderFulfillmentRepository implements OrderFulfillmentTransitions {
 
     /** {@inheritDoc} */
     @Override
+    public boolean startDelivery(long orderId) {
+        return jdbcClient
+                        .sql(
+                                """
+                        UPDATE orders
+                           SET status = 'DELIVERING',
+                               updated_at = NOW()
+                         WHERE order_id = :orderId
+                           AND status = 'READY'
+                        """)
+                        .param("orderId", orderId)
+                        .update()
+                == 1;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean completeDelivery(long orderId) {
+        return jdbcClient
+                        .sql(
+                                """
+                        UPDATE orders
+                           SET status = 'DELIVERED',
+                               updated_at = NOW()
+                         WHERE order_id = :orderId
+                           AND status = 'DELIVERING'
+                        """)
+                        .param("orderId", orderId)
+                        .update()
+                == 1;
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public boolean orderExists(long storeId, long orderId) {
         return jdbcClient
                 .sql(

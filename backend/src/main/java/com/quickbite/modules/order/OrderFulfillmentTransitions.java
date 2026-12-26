@@ -27,6 +27,22 @@ public interface OrderFulfillmentTransitions {
     boolean markReady(long storeId, long orderId);
 
     /**
+     * 条件推进骑手取餐后的订单状态 {@code READY -> DELIVERING}。
+     *
+     * @param orderId 订单 ID
+     * @return 仅当前置状态为 {@code READY} 且影响一行时返回 {@code true}
+     */
+    boolean startDelivery(long orderId);
+
+    /**
+     * 条件推进骑手确认送达后的订单状态 {@code DELIVERING -> DELIVERED}。
+     *
+     * @param orderId 订单 ID
+     * @return 仅当前置状态为 {@code DELIVERING} 且影响一行时返回 {@code true}
+     */
+    boolean completeDelivery(long orderId);
+
+    /**
      * 判断订单是否存在且属于指定门店，不限制订单状态。
      *
      * @param storeId 门店 ID
