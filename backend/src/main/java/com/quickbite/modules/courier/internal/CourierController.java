@@ -150,6 +150,7 @@ public class CourierController {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(ApiException exception) {
         return ResponseEntity.status(exception.status())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.error(exception.code(), exception.getMessage()));
     }
 
@@ -161,7 +162,9 @@ public class CourierController {
      */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiResponse<Void>> handleInvalidRequest(Exception exception) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(40000, "Invalid request."));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ApiResponse.error(40000, "Invalid request."));
     }
 
     private long requireCourierId(HttpServletRequest request) {

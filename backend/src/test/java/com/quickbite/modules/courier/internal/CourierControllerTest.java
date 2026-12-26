@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -179,8 +180,9 @@ class CourierControllerTest {
         when(authService.requireCourierId(nullable(HttpSession.class)))
                 .thenThrow(AuthException.unauthorized("Login is required."));
 
-        mockMvc.perform(get("/api/couriers/me/delivery-pool"))
+        mockMvc.perform(get("/api/couriers/me/delivery-pool/event").accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value(40100))
                 .andExpect(jsonPath("$.message").value("Login is required."));
 
