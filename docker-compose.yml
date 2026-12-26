@@ -21,7 +21,7 @@ services:
 
   mysql:
     image: mysql:8.4
-    container_name: quickbite-mysql
+    container_name: ${MYSQL_CONTAINER_NAME:-quickbite-mysql}
     restart: unless-stopped
     command:
       - mysqld

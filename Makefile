@@ -8,6 +8,12 @@ else
 	MVNW := ./mvnw
 endif
 
+COMPOSE ?= docker compose
+IT_PROJECT ?= quickbite-it
+IT_MYSQL_PORT ?= 13306
+IT_MYSQL_CONTAINER ?= $(IT_PROJECT)-mysql
+IT_DB_URL := jdbc:mysql://localhost:$(IT_MYSQL_PORT)/quickbite?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+
 .PHONY: help setup-hooks format openapi-check backend-verify backend-it frontend-verify check
 
 help:
@@ -18,7 +24,7 @@ help:
 	@echo "  make backend-verify   Run backend Error Prone, unit/ArchUnit tests, Spotless & Checkstyle"
 	@echo "  make frontend-verify  Run frontend oxfmt, oxlint boundaries, vue-tsc & vite build"
 	@echo "  make check            Run all container-free checks (openapi + backend + frontend)"
-	@echo "  make backend-it       Run real MySQL 8.4 Flyway + JdbcClient integration tests"
+	@echo "  make backend-it       Run integration tests against an isolated MySQL 8.4 container"
 
 setup-hooks:
 	pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
@@ -69,4 +75,30 @@ check:
 	$(MAKE) frontend-verify
 
 backend-it:
-	cd backend && QUICKBITE_IT=true $(MVNW) -B test -Dtest='*IntegrationTest,*IT'
+	@set -e; \
+	cleanup() { \
+		MYSQL_CONTAINER_NAME=$(IT_MYSQL_CONTAINER) \
+		MYSQL_PORT=$(IT_MYSQL_PORT) \
+		$(COMPOSE) -p $(IT_PROJECT) down --volumes >/dev/null; \
+	}; \
+	trap cleanup EXIT; \
+	MYSQL_CONTAINER_NAME=$(IT_MYSQL_CONTAINER) \
+	MYSQL_PORT=$(IT_MYSQL_PORT) \
+	MYSQL_DATABASE=quickbite \
+	MYSQL_USER=quickbite \
+	MYSQL_PASSWORD=quickbite \
+	MYSQL_ROOT_PASSWORD=quickbite-root \
+	$(COMPOSE) -p $(IT_PROJECT) up -d --wait mysql; \
+	status=0; \
+	( cd backend && \
+		QUICKBITE_IT=true \
+		DB_URL='$(IT_DB_URL)' \
+		DB_USERNAME=quickbite \
+		DB_PASSWORD=quickbite \
+		$(MVNW) -B test -Dtest='*IntegrationTest,*IT' ) || status=$$?; \
+	if [ $$status -ne 0 ]; then \
+		MYSQL_CONTAINER_NAME=$(IT_MYSQL_CONTAINER) \
+		MYSQL_PORT=$(IT_MYSQL_PORT) \
+		$(COMPOSE) -p $(IT_PROJECT) logs --no-color --tail=200 >&2; \
+	fi; \
+	exit $$status

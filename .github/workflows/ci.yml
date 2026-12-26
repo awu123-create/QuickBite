@@ -106,16 +106,5 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
 
-      - name: Start MySQL 8.4 service
-        run: docker compose up -d --wait mysql
-
-      - name: Run Flyway migrations and JdbcClient integration tests
+      - name: Run isolated MySQL 8.4 integration tests
         run: make backend-it
-
-      - name: Dump container logs on failure
-        if: failure()
-        run: docker compose logs --no-color --tail=200
-
-      - name: Tear down MySQL 8.4 container and volumes
-        if: always()
-        run: docker compose down -v
