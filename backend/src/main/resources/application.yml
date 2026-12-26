@@ -12,6 +12,9 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: Asia/Shanghai
+  lifecycle:
+    # 避免 SSE 长连接把优雅停机拖到 Docker 默认 10s stop 强杀窗口之外。
+    timeout-per-shutdown-phase: 5s
 
 server:
   port: ${SERVER_PORT:8080}
