@@ -51,6 +51,27 @@ public class ReviewRepository {
     }
 
     /**
+     * 判断订单是否已经提交评价。
+     *
+     * @param orderId 订单 ID
+     * @return 已存在评价时返回 {@code true}
+     */
+    public boolean existsByOrderId(long orderId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT EXISTS (
+                            SELECT 1
+                              FROM review
+                             WHERE order_id = :orderId
+                        )
+                        """)
+                .param("orderId", orderId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /**
      * @param orderId 订单 ID
      * @return 按 {@code sort_order} 排序的评价图片元数据
      */

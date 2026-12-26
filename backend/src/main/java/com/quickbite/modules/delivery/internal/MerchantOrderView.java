@@ -1,5 +1,6 @@
 package com.quickbite.modules.delivery.internal;
 
+import com.quickbite.modules.delivery.DeliveryState;
 import com.quickbite.modules.order.OrderStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -37,4 +38,4 @@ public record MerchantOrderView(
         Instant createdAt,
         Instant updatedAt,
         List<OrderItemView> items,
-        DeliveryStateView delivery) {}
+        DeliveryState delivery) {}

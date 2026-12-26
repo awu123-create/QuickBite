@@ -18,7 +18,7 @@
 | [02-state-machine-and-transactions.md](./02-state-machine-and-transactions.md) | 订单状态机、配送单数据时机、骑手听单规则、条件更新 SQL 与并发保护、评价事务 |
 | [03-api-and-sse-contract.md](./03-api-and-sse-contract.md) | 商家/骑手/顾客 REST 接口、错误约定、SSE 频道鉴权、事件格式与 `SseHub` 生命周期 |
 | [openapi.yaml](../../api/openapi/openapi.yaml) | OpenAPI 3.0.3 唯一合并契约（由 `api/openapi/spec/{document,shared,courier,delivery,review}.yaml` 分片生成），可在 Swagger Editor、Postman、Apifox 等工具中导入管理 |
-| [04-frontend-realtime.md](./04-frontend-realtime.md) | 快照与 SSE 时序、连接管理器、三个页面交互、SVG 骑手模拟小地图、多语言 |
+| [04-frontend-realtime.md](./04-frontend-realtime.md) | 快照与 SSE 时序、连接管理器、三个页面交互、真实地图组件位置展示、多语言 |
 | [05-security-testing-and-plan.md](./05-security-testing-and-plan.md) | 鉴权与隐私、后端/数据库/前端测试、联动演示脚本、实施顺序、团队依赖与已冻结契约 |
 
 ### 商家端子文档

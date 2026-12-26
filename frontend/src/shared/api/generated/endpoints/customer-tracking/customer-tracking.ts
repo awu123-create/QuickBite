@@ -21,7 +21,7 @@ export const getGetOrderTrackingUrl = (orderId: number) => {
 }
 
 /**
- * 仅订单所有者可访问，返回订单状态、配送时间戳和评价资格。
+ * 仅订单所有者可访问，返回订单状态、配送时间戳、取餐与收货位置和评价资格。
  * @summary 获取顾客订单履约快照
  */
 export const getOrderTracking = async (

@@ -1,9 +1,10 @@
 /*
  * 测试数据：
  * - V4 种子：user_id=3 的骑手为 EBIKE、听单中；delivery 1011 已由 rider 3 取餐但未送达。
+ * - V4 种子：订单 1010 为 READY 且配送单未被领取；订单 1011 为 DELIVERING。
  * - V4 种子：review 1001 为 5 星且有 2 张按 sort_order=0、1 排序的 review_image。
- * - 在回滚事务中把 rider 4 改为 MOTORCYCLE、使用 rider 4 抢 delivery 1010，
- *   对 delivery 1011 标记送达，并为已送达且未评价的 order 1003 写入评价和 2 张图片。
+ * - 在回滚事务中把 rider 4 改为 MOTORCYCLE，通过 CourierService 抢单 1010 并完成取餐、送达，
+ *   再为已送达且未评价的 order 1003 写入评价和 2 张图片。
  * - 门店 2 的订单 1012 为 PAID，总额 36.00，明细仅含 itemId=6 的 "Spicy Beef Noodles"（单价 36.00、数量 1）。
  * - 在同一回滚事务中对订单 1012 依次执行商家接单与标记出餐。
  * - Hikari 连接初始化 SQL 将 MySQL 会话时区固定为 +08:00。
@@ -13,6 +14,8 @@
  * - 仓储把 courier、delivery、review、review_image 行完整映射为运行时 record。
  * - 连接会话时区为 +08:00，DATETIME 按 Asia/Shanghai 转为 UTC Instant。
  * - 条件抢单只有首次影响 1 行；第二骑手抢同一配送返回 false。
+ * - 骑手资料返回在途单数量，待抢池包含 1010，骑手订单列表包含 1011。
+ * - CourierService 依次把订单 1010 从 READY 推进到 DELIVERING、DELIVERED，并写入对应时间戳。
  * - 批量图片写入返回由数据库生成的 image_id，并保持 sort_order 0、1 顺序。
  * - 商家订单快照正确映射门店 2 订单 1012 的金额与菜品明细；接单后推进为 PREPARING，出餐后推进为 READY 并生成未领取配送单。
  * - 测试事务结束时回滚，不污染种子数据库；共运行 2 个测试，期望 2 个通过。
@@ -20,7 +23,8 @@
  * 测试过程：
  * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V4。
  * 2. 通过仓储读取种子对象并断言字段、空值和 UTC 时间映射。
- * 3. 在事务内执行更新、抢单、取餐、送达、评价、多图写入以及订单 1012 接单与出餐，随后断言返回值及关联记录。
+ * 3. 通过 CourierService 读取骑手快照并执行资料更新、抢单、取餐和送达。
+ * 4. 在事务内执行评价、多图写入以及订单 1012 接单与出餐，随后断言返回值及关联记录。
  */
 package com.quickbite.persistence;
 
@@ -32,7 +36,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.quickbite.modules.courier.VehicleType;
 import com.quickbite.modules.courier.internal.Courier;
+import com.quickbite.modules.courier.internal.CourierProfileView;
 import com.quickbite.modules.courier.internal.CourierRepository;
+import com.quickbite.modules.courier.internal.CourierService;
+import com.quickbite.modules.courier.internal.CourierUpdateRequest;
+import com.quickbite.modules.delivery.DeliveryState;
 import com.quickbite.modules.delivery.internal.Delivery;
 import com.quickbite.modules.delivery.internal.DeliveryRepository;
 import com.quickbite.modules.delivery.internal.MerchantOrderService;
@@ -63,6 +71,9 @@ class RuntimePersistenceIntegrationTest {
     private CourierRepository courierRepository;
 
     @Autowired
+    private CourierService courierService;
+
+    @Autowired
     private DeliveryRepository deliveryRepository;
 
     @Autowired
@@ -88,6 +99,12 @@ class RuntimePersistenceIntegrationTest {
         assertNotNull(courier.createdAt());
         assertNotNull(courier.updatedAt());
         assertTrue(courier.updatedAt().isAfter(courier.createdAt()));
+        CourierProfileView profile = courierService.getProfile(3L);
+        assertEquals(3L, profile.userId());
+        assertEquals(VehicleType.EBIKE, profile.vehicleType());
+        assertEquals(1L, profile.activeOrderCount());
+        assertTrue(courierService.getDeliveryPool(3L).stream().anyMatch(item -> item.orderId() == 1010L));
+        assertTrue(courierService.listOrders(3L).stream().anyMatch(order -> order.orderId() == 1011L));
 
         Delivery active = deliveryRepository.findById(1011L).orElseThrow();
         assertEquals(1011L, active.orderId());
@@ -136,24 +153,25 @@ class RuntimePersistenceIntegrationTest {
     /** 仓储写入必须更新运行时对象，并保持抢单条件更新与数据库主键生成。 */
     @Test
     void persistsRuntimeObjectsInsideTransaction() {
-        Courier updatedCourier =
-                courierRepository.update(4L, VehicleType.MOTORCYCLE, true).orElseThrow();
-        assertEquals(VehicleType.MOTORCYCLE, updatedCourier.vehicleType());
-        assertTrue(updatedCourier.isAvailable());
+        CourierProfileView updatedProfile =
+                courierService.updateProfile(4L, new CourierUpdateRequest("MOTORCYCLE", true));
+        assertEquals(VehicleType.MOTORCYCLE, updatedProfile.vehicleType());
+        assertTrue(updatedProfile.isAvailable());
 
-        assertTrue(deliveryRepository.claim(1010L, 4L));
-        assertFalse(deliveryRepository.claim(1010L, 3L));
-        Delivery claimed = deliveryRepository.findById(1010L).orElseThrow();
+        DeliveryState claimed = courierService.claimDelivery(4L, 1010L);
         assertEquals(4L, claimed.courierId());
         assertNotNull(claimed.assignedAt());
         assertNull(claimed.pickedUpAt());
+        assertFalse(deliveryRepository.claim(1010L, 3L));
 
-        assertTrue(deliveryRepository.markPickedUp(1010L, 4L));
-        Delivery pickedUp = deliveryRepository.findById(1010L).orElseThrow();
+        DeliveryState pickedUp = courierService.pickupDelivery(4L, 1010L);
+        assertEquals(OrderStatus.DELIVERING, pickedUp.status());
         assertNotNull(pickedUp.pickedUpAt());
+        assertNull(pickedUp.deliveredAt());
 
-        assertTrue(deliveryRepository.markDelivered(1011L, 3L));
-        assertNotNull(deliveryRepository.findById(1011L).orElseThrow().deliveredAt());
+        DeliveryState delivered = courierService.deliverDelivery(4L, 1010L);
+        assertEquals(OrderStatus.DELIVERED, delivered.status());
+        assertNotNull(delivered.deliveredAt());
 
         Review review = reviewRepository.createReview(1003L, 5, "Runtime mapping test");
         assertEquals(1003L, review.orderId());

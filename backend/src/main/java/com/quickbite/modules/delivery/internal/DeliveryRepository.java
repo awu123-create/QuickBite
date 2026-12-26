@@ -1,5 +1,8 @@
 package com.quickbite.modules.delivery.internal;
 
+import com.quickbite.modules.delivery.DeliveryFulfillment;
+import com.quickbite.modules.delivery.DeliveryState;
+import com.quickbite.modules.order.OrderStatus;
 import com.quickbite.platform.persistence.JdbcTime;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,7 +15,7 @@ import org.springframework.stereotype.Repository;
  * 配送运行时对象 {@link Delivery} 与 MySQL {@code delivery} 表的持久化映射。
  */
 @Repository
-public class DeliveryRepository {
+public class DeliveryRepository implements DeliveryFulfillment {
 
     private final JdbcClient jdbcClient;
 
@@ -39,6 +42,52 @@ public class DeliveryRepository {
                 .param("orderId", orderId)
                 .query((resultSet, rowNumber) -> mapDelivery(resultSet))
                 .optional();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional<DeliveryState> findDeliveryState(long orderId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT o.order_id,
+                               o.status,
+                               d.courier_id,
+                               d.assigned_at,
+                               d.picked_up_at,
+                               d.delivered_at,
+                               d.updated_at
+                          FROM orders o
+                          JOIN delivery d ON d.order_id = o.order_id
+                         WHERE o.order_id = :orderId
+                        """)
+                .param("orderId", orderId)
+                .query((resultSet, rowNumber) -> new DeliveryState(
+                        resultSet.getLong("order_id"),
+                        OrderStatus.valueOf(resultSet.getString("status")),
+                        resultSet.getObject("courier_id", Long.class),
+                        JdbcTime.instant(resultSet, "assigned_at"),
+                        JdbcTime.instant(resultSet, "picked_up_at"),
+                        JdbcTime.instant(resultSet, "delivered_at"),
+                        JdbcTime.instant(resultSet, "updated_at")))
+                .optional();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean deliveryExists(long orderId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT EXISTS (
+                            SELECT 1
+                              FROM delivery
+                             WHERE order_id = :orderId
+                        )
+                        """)
+                .param("orderId", orderId)
+                .query(Boolean.class)
+                .single();
     }
 
     /**
@@ -106,6 +155,7 @@ public class DeliveryRepository {
      * @param courierId 骑手用户 ID
      * @return 仅当影响行数为 1 时返回 {@code true}
      */
+    @Override
     public boolean claim(long orderId, long courierId) {
         return jdbcClient
                         .sql(
@@ -130,6 +180,7 @@ public class DeliveryRepository {
      * @param courierId 骑手用户 ID
      * @return 仅当影响行数为 1 时返回 {@code true}
      */
+    @Override
     public boolean markPickedUp(long orderId, long courierId) {
         return jdbcClient
                         .sql(
@@ -162,6 +213,7 @@ public class DeliveryRepository {
      * @param courierId 骑手用户 ID
      * @return 仅当影响行数为 1 时返回 {@code true}
      */
+    @Override
     public boolean markDelivered(long orderId, long courierId) {
         return jdbcClient
                         .sql(
