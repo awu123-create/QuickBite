@@ -1,35 +1,17 @@
 package com.quickbite.modules.courier.internal;
 
+import com.quickbite.platform.api.ApiException;
 import org.springframework.http.HttpStatus;
 
 /**
  * 骑手履约接口可预期的业务异常，携带对外 HTTP 状态与稳定业务错误码。
  */
-public final class CourierException extends RuntimeException {
+public final class CourierException extends ApiException {
 
     private static final long serialVersionUID = 1L;
 
-    private final HttpStatus status;
-    private final int code;
-
     private CourierException(HttpStatus status, int code, String message) {
-        super(message);
-        this.status = status;
-        this.code = code;
-    }
-
-    /**
-     * @return 对外 HTTP 状态
-     */
-    public HttpStatus status() {
-        return status;
-    }
-
-    /**
-     * @return 非零业务错误码
-     */
-    public int code() {
-        return code;
+        super(status, code, message);
     }
 
     /**
