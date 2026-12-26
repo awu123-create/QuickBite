@@ -315,7 +315,7 @@ paths:
       tags:
         - Customer Tracking
       summary: 获取顾客订单履约快照
-      description: 仅订单所有者可访问，返回订单状态、配送时间戳和评价资格。
+      description: 仅订单所有者可访问，返回订单状态、配送时间戳、取餐与收货位置和评价资格。
       operationId: getOrderTracking
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -341,7 +341,7 @@ paths:
       summary: 订阅顾客订单 SSE
       description: |
         仅订单所有者可订阅。连接建立后先发送 `connected`；订单状态变化后推送
-        `order-status`，客户端结合 REST 快照刷新进度条和模拟小地图。
+        `order-status`，客户端结合 REST 快照刷新进度条和真实地图组件。
       operationId: streamOrderTracking
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -650,6 +650,10 @@ components:
         - orderId
         - storeId
         - status
+        - storeName
+        - storeCity
+        - storeAddress
+        - deliveryAddress
         - canReview
         - reviewSubmitted
       properties:
@@ -661,6 +665,18 @@ components:
           format: int64
         status:
           $ref: '#/components/schemas/OrderStatus'
+        storeName:
+          type: string
+          description: 取餐门店名称，供真实地图组件展示。
+        storeCity:
+          type: string
+          description: 取餐门店所在城市，后端发送给前端用于地理编码。
+        storeAddress:
+          type: string
+          description: 取餐门店街道地址，后端发送给前端用于地理编码。
+        deliveryAddress:
+          type: string
+          description: 顾客收货地址，后端发送给前端用于地理编码与路线规划。
         assignedAt:
           type: string
           format: date-time

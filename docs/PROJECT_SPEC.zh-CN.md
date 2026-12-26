@@ -13,7 +13,7 @@
 ## 二、需求边界与已决事项（Scope & Closed Decisions）
 
 ### 1. 四端核心业务范围
-- **顾客端**：自助注册与登录、个人资料与收货地址簿完整 CRUD（含收货人姓名/电话及物理删除）→ 首页按城市/关键词搜店搜菜 → 进入门店独立加购 → 订单确认页核对清单、选定地址、填写备注并锁单（`PENDING_PAYMENT`）→ 独立收银台页选定支付方式完成付款（`PAID`），或在订单列表继续付款/取消未付订单（`CANCELLED`）→ SSE 实时进度条与 SVG 骑手小地图跟踪 → 送达后提交星级文字评价与多张晒图。
+- **顾客端**：自助注册与登录、个人资料与收货地址簿完整 CRUD（含收货人姓名/电话及物理删除）→ 首页按城市/关键词搜店搜菜 → 进入门店独立加购 → 订单确认页核对清单、选定地址、填写备注并锁单（`PENDING_PAYMENT`）→ 独立收银台页选定支付方式完成付款（`PAID`），或在订单列表继续付款/取消未付订单（`CANCELLED`）→ SSE 实时进度条与真实地图模块位置跟踪 → 送达后提交星级文字评价与多张晒图。
 - **商家端**：自助注册即同步创建首家门店并自动绑定管辖权（登录后也支持新增管理多家门店，通过 `?storeId=` 切换当前门店）→ 维护本店两级菜单分类与菜品（新增、查询、修改、上传菜品图至 MinIO、上下架 `is_available` 与物理删除）→ SSE 实时接收本店已付款新单、接单备餐（`PREPARING`）与标记出餐（`READY`，同事务创建待抢配送记录）→ 查看本店经营数据看板（前端不裸露任何 SQL 语句，以真实经营指标承接 9 大类复杂 SQL 查询）。
 - **骑手端**：自助注册时填写初始车型（`vehicle_type`），登录后在工作台支持随时更换车型与切换“听单中 / 休息中”状态（`is_available`：休息时禁止抢单，手头有未送达在途单时禁止收工）→ SSE 实时监听待抢配送池 → 单条条件 SQL 原子抢单（写入 `courier_id` 与 `assigned_at`）→ 到店取餐（写入 `picked_up_at`，同事务推进订单至 `DELIVERING`）→ 确认送达（写入 `delivered_at`，同事务推进订单至 `DELIVERED`）。
 - **商家经营数据看板**：面向门店经营视角（按已授权 `storeId` 隔离数据），通过真实商业分析卡片（营收排行、近 30 天单量趋势与平均配送分钟数、滞销菜与分类溢价菜诊断、下单与评价客群交/并/差集分析、买遍本店所有非空菜单分类的全满贯老客榜单）底层覆盖课程要求的全部 9 大类复杂 SQL 查询。
@@ -29,7 +29,7 @@
 ### 3. 第一版明确不做清单（Non-goals）
 - **不做已支付订单的退单、多次支付流水与退款仲裁**：仅支持取消 `PENDING_PAYMENT` 未支付订单，支付成功后不设中途退单、商家拒单或原路退款。
 - **不做平台管理员审批后台**：商家自助注册建店直接生效，不设平台人工资质审核、封号与抽佣结算后台。
-- **不做跨店合单、营销计价与外部商业 SDK**：不做跨门店合并结算、优惠券满减、动态配送费；不对接真实第三方支付网关与商用 GPS 地图 SDK（采用站内模拟收银与状态/时间插值 SVG 骑手小地图）。
+- **不做跨店合单、营销计价与外部商业 SDK**：不做跨门店合并结算、优惠券满减、动态配送费；不对接真实第三方支付网关。地图能力由前端真实地图模块实现，后端只返回门店与收货地址等位置信息，不直接集成地图 SDK 或实时 GPS。
 - **不堆叠重型架构样板**：不引入战术级 DDD 分层、不引入隐藏 SQL 的重型 ORM（JPA / Hibernate）。
 
 ---
@@ -61,7 +61,7 @@
 |---|---|---|---|---|
 | **成员 1**<br>认证、门店与菜单后台 | 三角色注册（含商家注册建首店、骑手注册建档）与登录鉴权 → 个人资料与地址簿完整物理 CRUD → 商家新增门店、分类树与菜品管理（MinIO 传图、上下架与物理删除） | `/login`<br>`/profile`<br>`/merchant/menu` | **模块**：`AuthController`、`AddressController`、`CatalogController`、`MerchantStoreController`、`MerchantMenuController`、`AuthService`、`StorageService`<br>**主责写表（6 张 + 骑手注册初始化）**：`app_user`、`customer_address`、`store`、`merchant_store`、`menu_category`、`menu_item`（骑手注册同事务初始化 `courier`） | • 用户管理（10 分）与实体完整 CRUD（10 分）实现<br>• 英文 Report Part 1（需求分析与角色用例，10 分） |
 | **成员 2**<br>搜店点餐与两步收银 | 首页搜店搜菜 → 门店菜单浏览与本店购物车抽屉 → 确认页锁单快照（`PENDING_PAYMENT`）→ 独立收银台付款（`PAID`）→ 订单列表（继续付款 / 未付取消 `CANCELLED`） | `/`<br>`/stores/:id`<br>`/checkout`<br>`/pay/:orderId`<br>`/orders` | **模块**：`CartController`、`OrderController`<br>**主责写表（3 张 · 管 `PAID` 及之前订单事务）**：`cart_item`、`orders`（创建、`PAID`、`CANCELLED`）、`order_item` | • 锁单快照（地址/菜名/单价）与独立收银两步事务控制<br>• 英文 Report 系统架构与交易事务设计章节 |
-| **成员 3**<br>实时履约 SSE 与评价 | 商家实时接单备餐与出餐建配送单 → 骑手改车型/切开工开关与原子抢单取送 → 顾客 SSE 进度条与骑手小地图 → 送达后多图评价（图片存 MinIO） | `/merchant/orders`<br>`/courier`<br>`/orders/:id` | **模块**：`MerchantOrderController`、`CourierController`、`OrderTrackingController`、`ReviewController`、`SseNotificationListener`、`SseHub`<br>**主责写表（4 张 + `PAID` 之后订单履约状态）**：`courier`、`delivery`、`review`、`review_image`，并在接单/出餐/取送事务内条件推进 `orders.status` | • 三端实时联动演示（10 分）与并发原子抢单校验<br>• 英文 Report 界面体验章节 + 英文汇报 PPT（10 分） |
+| **成员 3**<br>实时履约 SSE 与评价 | 商家实时接单备餐与出餐建配送单 → 骑手改车型/切开工开关与原子抢单取送 → 顾客 SSE 进度条与真实地图位置展示 → 送达后多图评价（图片存 MinIO） | `/merchant/orders`<br>`/courier`<br>`/orders/:id` | **模块**：`MerchantOrderController`、`CourierController`、`OrderTrackingController`、`ReviewController`、`SseNotificationListener`、`SseHub`<br>**主责写表（4 张 + `PAID` 之后订单履约状态）**：`courier`、`delivery`、`review`、`review_image`，并在接单/出餐/取送事务内条件推进 `orders.status` | • 三端实时联动演示（10 分）与并发原子抢单校验<br>• 英文 Report 界面体验章节 + 英文汇报 PPT（10 分） |
 | **成员 4**<br>正向建模与经营看板 | Navicat LDM → 3NF → PDM 正向数据库建模 → Flyway 三段式 MySQL DDL 与英文种子脚本 → 商家端经营数据看板（无裸露 SQL 承载九类复杂查询） | `/merchant/analytics` | **模块**：`MerchantAnalyticsController`<br>**表权限**：只读查询全部 13 张表（按授权 `storeId` 过滤，不写业务表），担任 Flyway 迁移脚本（`V1-V4`）唯一维护人 | • LDM + 3NF 关系模式 + PDM（30 分）<br>• 三段式 DDL + 九类 SQL 查询结果（30 分）<br>• 英文 Report Part 2 & 3 撰写与全文统稿 |
 
 *注：小组组长负责在截止前统一核验英文报告（含答题纸封面全员签名附件）、代码与英文 PPT，按 `TeamName_AssignmentName.zip` 命名提交。*
