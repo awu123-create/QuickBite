@@ -8,7 +8,7 @@
 
 ## 技术栈概览
 
-- **前端**：Vue 3、TypeScript、Vue Router 4、Tailwind CSS 4、自定义 CSS、内置 `EN | 中文` 界面切换（默认 `EN`）、原生 `EventSource`（SSE）
+- **前端**：Vue 3、TypeScript、Vue Router 4.6、TanStack Vue Query 5、Vercel UI SDK（`@ui-sdk/vue`）、Tailwind CSS 4、自定义 CSS、内置 `EN | 中文` 界面切换（默认 `EN`）、原生 `EventSource`（SSE）
 - **后端**：Java 21、Spring Boot 3.5（`Spring Web`、`JdbcClient` 原生显式 SQL、`Flyway` 数据库版本迁移、`ApplicationEvent` 领域事件解耦 `SseEmitter`、`BCrypt` + `HttpSession` Cookie 会话鉴权、统一 `{ code, message, data }` 响应契约）
 - **关系数据库**：MySQL 8.4 LTS（`mysql:8.4`，13 张 3NF 规范化业务表，采用 `VARCHAR(32) + CHECK` 状态约束，原生支持 `INTERSECT` / `EXCEPT`，完整覆盖 9 大类复杂 SQL 查询）
 - **对象存储**：MinIO（`minio/minio` + `minio/mc`，无状态存储菜品图片与一评多图晒图文件，MySQL 仅存路径元信息）
