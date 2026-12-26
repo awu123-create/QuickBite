@@ -1,10 +1,16 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 
+ARG BUILD_MODE=release
+
 WORKDIR /app
 
 COPY pom.xml ./
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN if [ "$BUILD_MODE" = "debug" ]; then \
+        mvn -B -DskipTests package; \
+    else \
+        mvn -B package; \
+    fi
 
 FROM eclipse-temurin:21-jre
 

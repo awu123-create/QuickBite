@@ -1,10 +1,30 @@
 name: quickbite
 
 services:
+  frontend:
+    image: quickbite-frontend:${BUILD_MODE:-release}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        BUILD_MODE: ${BUILD_MODE:-release}
+    container_name: quickbite-frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_TARGET: http://backend:${SERVER_PORT:-8080}
+    ports:
+      - "${FRONTEND_PORT:-5173}:4173"
+    depends_on:
+      backend:
+        condition: service_started
+
   backend:
+    image: quickbite-backend:${BUILD_MODE:-release}
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BUILD_MODE: ${BUILD_MODE:-release}
     container_name: quickbite-backend
     restart: unless-stopped
     environment:
