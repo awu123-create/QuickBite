@@ -1,0 +1,201 @@
+paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: 注册骑手账户并建立登录会话
+      description: |
+        在同一事务内写入 `app_user` 与初始 `courier` 档案，成功后直接绑定 `HttpSession`。
+        当前版本仅支持 `role=COURIER`，且必须提供初始 `vehicleType`；其他角色返回 `400`。
+        邮箱重复返回 `409`。
+      operationId: registerCourier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: new.rider@quickbite.test
+              password: secret1234
+              fullName: Drew Chen
+              phone: '13800001003'
+              role: COURIER
+              vehicleType: EBIKE
+      responses:
+        '201':
+          description: 注册成功后的当前用户公开资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: 邮箱密码登录
+      description: |
+        使用 BCrypt 校验邮箱与密码，成功后重建 `HttpSession` 并写入当前用户快照。
+        凭证错误统一返回 `401`。
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: courier@quickbite.test
+              password: demo1234
+      responses:
+        '200':
+          description: 登录成功后的当前用户公开资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: 注销当前会话
+      description: 使当前 `HttpSession` 失效；未登录时也返回成功。
+      operationId: logout
+      responses:
+        '200':
+          description: 会话已注销
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: 获取当前登录用户资料
+      description: 返回当前会话用户的基本资料与角色，不包含密码哈希。
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: 当前登录用户公开资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    UserRole:
+      type: string
+      description: 用户角色，与 `app_user.role` 和 Session 角色一致。
+      enum:
+        - CUSTOMER
+        - MERCHANT
+        - COURIER
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - fullName
+        - role
+        - vehicleType
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          description: 登录邮箱；服务端去除首尾空白并转为小写，重复返回 409。
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: 明文密码，服务端使用 BCrypt 存储哈希。
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+          description: 联系电话，可省略或传空字符串；空值写入 NULL。
+        role:
+          $ref: '#/components/schemas/UserRole'
+        vehicleType:
+          $ref: '#/components/schemas/VehicleType'
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 120
+        password:
+          type: string
+          minLength: 1
+          maxLength: 72
+    AuthUser:
+      type: object
+      required:
+        - userId
+        - email
+        - fullName
+        - role
+      properties:
+        userId:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+          description: 未填写联系电话时为 null。
+        role:
+          $ref: '#/components/schemas/UserRole'
+    AuthUserResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/AuthUser'
+    LogoutResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: object
+              nullable: true
+              example: null
