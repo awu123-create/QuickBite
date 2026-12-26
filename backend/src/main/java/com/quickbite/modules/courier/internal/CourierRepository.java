@@ -42,6 +42,26 @@ public class CourierRepository {
     }
 
     /**
+     * 锁定当前骑手档案行，用于串行化听单状态切换与原子抢单。
+     *
+     * @param userId 骑手用户 ID
+     * @return 被锁定的骑手档案；记录不存在时为空
+     */
+    public Optional<Courier> findByIdForUpdate(long userId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT user_id, vehicle_type, is_available, created_at, updated_at
+                          FROM courier
+                         WHERE user_id = :userId
+                           FOR UPDATE
+                        """)
+                .param("userId", userId)
+                .query((resultSet, rowNumber) -> mapCourier(resultSet))
+                .optional();
+    }
+
+    /**
      * 创建骑手档案并返回数据库生成的创建时间。
      *
      * @param userId 骑手用户 ID
