@@ -1,0 +1,10 @@
+extends:
+  - recommended
+rules:
+  struct: error
+  no-unresolved-refs: error
+  # localhost servers are intentional in the local development contract.
+  no-server-example.com: off
+  # SSE signal schemas are referenced by x-sse-events, which Redocly does not traverse.
+  no-unused-components: off
+  info-license: off

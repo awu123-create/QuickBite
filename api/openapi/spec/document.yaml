@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: QuickBite Realtime Fulfillment and SSE API
+  version: 0.5.0
+  description: |
+    本文件由 `api/openapi/spec/` 下的概念分片通过 `scripts/bundle-openapi.sh`
+    合并生成，描述 QuickBite 实时履约、SSE、订单追踪与评价接口。
+
+    普通 REST 接口统一返回 `{ "code": 0, "message": "ok", "data": ... }` 信封；
+    SSE 接口直接返回 `text/event-stream`，不套 JSON 信封。OpenAPI 无法原生描述
+    长连接中的多个服务端事件，因此 SSE 操作额外使用 `x-sse-events`、
+    `x-sse-heartbeat` 和 `x-sse-retryMilliseconds` 扩展描述事件契约。
+externalDocs:
+  description: QuickBite API 与 SSE 设计文档
+  url: https://github.com/awu123-create/QuickBite/blob/main/docs/SSE/03-api-and-sse-contract.md
+servers:
+  - url: http://localhost:8080
+    description: 本地 Spring Boot 后端
+  - url: http://localhost:5173
+    description: 本地 Vite 前端同源代理
+security:
+  - cookieAuth: []
+tags:
+  - name: Merchant Orders
+    description: 商家门店订单快照、接单、出餐和门店订单 SSE
+  - name: Courier
+    description: 骑手资料、听单状态、待抢配送池、抢单取送和骑手 SSE
+  - name: Customer Tracking
+    description: 顾客订单履约快照与订单 SSE
+  - name: Reviews
+    description: 送达后的订单评价与多图晒图
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: Spring HttpSession Cookie，HttpOnly 且 SameSite=Lax。

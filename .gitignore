@@ -8,9 +8,6 @@ Thumbs.db
 
 # Java / Maven
 target/
-.mvn/
-mvnw
-mvnw.cmd
 *.log
 
 # Node / Frontend

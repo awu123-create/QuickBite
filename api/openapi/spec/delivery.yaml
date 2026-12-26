@@ -1,0 +1,739 @@
+paths:
+  /api/merchant/stores/{storeId}/orders:
+    get:
+      tags:
+        - Merchant Orders
+      summary: 获取当前门店订单快照
+      description: |
+        按授权门店读取已付款订单，可按状态筛选。只返回当前 `storeId` 的订单。
+      operationId: listMerchantOrders
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - name: status
+          in: query
+          required: false
+          description: 商家订单状态筛选；不传时返回该门店全部已付款及后续状态订单。
+          schema:
+            $ref: '#/components/schemas/MerchantOrderFilterStatus'
+      responses:
+        '200':
+          description: 当前门店订单快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantOrderListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/merchant/stores/{storeId}/orders/{orderId}/accept:
+    post:
+      tags:
+        - Merchant Orders
+      summary: 商家接单备餐
+      description: |
+        条件推进订单状态 `PAID -> PREPARING`。只允许订单所属授权门店操作，
+        请求不需要 body；非法或并发重复操作返回 `409`。
+      operationId: acceptMerchantOrder
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 接单后的订单快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantOrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/merchant/stores/{storeId}/orders/{orderId}/ready:
+    post:
+      tags:
+        - Merchant Orders
+      summary: 商家标记出餐
+      description: |
+        条件推进订单状态 `PREPARING -> READY`，并在同一事务创建唯一 `delivery`
+        记录、刷新订单与配送时间戳。提交后广播门店订单与骑手待抢池信号。
+      operationId: readyMerchantOrder
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 出餐后的订单快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantOrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/merchant/stores/{storeId}/orders/event:
+    get:
+      tags:
+        - Merchant Orders
+      summary: 订阅商家门店订单 SSE
+      description: |
+        商家订单实时刷新信号流。鉴权通过并完成授权门店校验后建立连接；
+        连接建立后先发送 `connected`，随后推送 `order-status`。
+        客户端先拉 REST 快照，再建立 EventSource，并在 `connected` 后重新校准快照。
+      operationId: streamMerchantOrders
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: |
+            `text/event-stream` 长连接。收到 `order-status` 后按事件类型刷新当前门店快照。
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE 帧文本流，包含 connected、order-status 与 heartbeat 注释行。
+              examples:
+                sequence:
+                  summary: 连接握手和订单状态信号
+                  value: |
+                    retry: 3000
+                    event: connected
+                    data: {"connectedAt":"2026-12-16T13:40:00Z"}
+
+                    id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                    event: order-status
+                    data: {"orderId":1024,"storeId":18,"status":"PREPARING","occurredAt":"2026-12-16T13:41:00Z"}
+
+                    : heartbeat
+          x-sse-events:
+            - event: connected
+              data:
+                $ref: '#/components/schemas/ConnectedSignal'
+            - event: order-status
+              data:
+                $ref: '#/components/schemas/OrderStatusSignal'
+          x-sse-heartbeat:
+            intervalSeconds: 15
+            comment: heartbeat
+          x-sse-retryMilliseconds: 3000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/delivery-pool:
+    get:
+      tags:
+        - Courier
+      summary: 获取待抢配送池快照
+      description: 返回当前处于待抢状态的配送单列表；不包含顾客联系方式和备注。
+      operationId: getDeliveryPool
+      responses:
+        '200':
+          description: 待抢配送池快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryPoolResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/delivery-pool/event:
+    get:
+      tags:
+        - Courier
+      summary: 订阅骑手待抢配送池 SSE
+      description: |
+        骑手待抢池刷新信号流。连接建立后先发送 `connected`；有新单进入待抢池时
+        推送 `delivery-pool(action=CREATED)`，被抢单时推送 `delivery-pool(action=CLAIMED)`。
+      operationId: streamDeliveryPool
+      responses:
+        '200':
+          description: '`text/event-stream` 长连接，收到 `delivery-pool` 后刷新配送池快照。'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE 帧文本流，包含 connected、delivery-pool 与 heartbeat 注释行。
+              examples:
+                sequence:
+                  summary: 连接握手和待抢池变化信号
+                  value: |
+                    retry: 3000
+                    event: connected
+                    data: {"connectedAt":"2026-12-16T13:40:00Z"}
+
+                    id: 6a7b97c0-68a2-4a58-91d2-65d3ca6e01df
+                    event: delivery-pool
+                    data: {"orderId":1024,"storeId":18,"action":"CLAIMED","occurredAt":"2026-12-16T13:41:00Z"}
+
+                    : heartbeat
+          x-sse-events:
+            - event: connected
+              data:
+                $ref: '#/components/schemas/ConnectedSignal'
+            - event: delivery-pool
+              data:
+                $ref: '#/components/schemas/DeliveryPoolSignal'
+          x-sse-heartbeat:
+            intervalSeconds: 15
+            comment: heartbeat
+          x-sse-retryMilliseconds: 3000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/orders:
+    get:
+      tags:
+        - Courier
+      summary: 获取当前骑手订单
+      description: 返回当前骑手已分配和履约中的订单列表，以及对应的配送状态。
+      operationId: listCourierOrders
+      responses:
+        '200':
+          description: 当前骑手订单快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierOrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/orders/{orderId}/claim:
+    post:
+      tags:
+        - Courier
+      summary: 原子抢单
+      description: |
+        以当前 Session 骑手身份，对 `delivery` 执行 `courier_id IS NULL`
+        的原子条件更新。仅允许听单中的骑手抢待抢订单；竞争失败返回 `409`。
+      operationId: claimDelivery
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 抢单成功后的配送状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/orders/{orderId}/pickup:
+    post:
+      tags:
+        - Courier
+      summary: 到店取餐
+      description: |
+        条件更新 `delivery.picked_up_at`，并在同一事务将订单由 `READY` 推进到
+        `DELIVERING`。非当前骑手订单或非法状态返回 `409`。
+      operationId: pickupDelivery
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 取餐后的配送状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/couriers/me/orders/{orderId}/deliver:
+    post:
+      tags:
+        - Courier
+      summary: 确认送达
+      description: |
+        条件更新 `delivery.delivered_at`，并在同一事务将订单由 `DELIVERING` 推进到
+        `DELIVERED`。非当前骑手订单或非法状态返回 `409`。
+      operationId: deliverDelivery
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 确认送达后的配送状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{orderId}/tracking:
+    get:
+      tags:
+        - Customer Tracking
+      summary: 获取顾客订单履约快照
+      description: 仅订单所有者可访问，返回订单状态、配送时间戳和评价资格。
+      operationId: getOrderTracking
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 当前用户的订单履约快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{orderId}/tracking/event:
+    get:
+      tags:
+        - Customer Tracking
+      summary: 订阅顾客订单 SSE
+      description: |
+        仅订单所有者可订阅。连接建立后先发送 `connected`；订单状态变化后推送
+        `order-status`，客户端结合 REST 快照刷新进度条和模拟小地图。
+      operationId: streamOrderTracking
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: '`text/event-stream` 长连接，收到 `order-status` 后刷新履约快照。'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE 帧文本流，包含 connected、order-status 与 heartbeat 注释行。
+              examples:
+                sequence:
+                  summary: 连接握手和订单状态信号
+                  value: |
+                    retry: 3000
+                    event: connected
+                    data: {"connectedAt":"2026-12-16T13:40:00Z"}
+
+                    id: 9e93a8a7-df0e-477a-a890-b22a9a89e3a1
+                    event: order-status
+                    data: {"orderId":1024,"storeId":18,"status":"DELIVERING","occurredAt":"2026-12-16T13:45:00Z"}
+
+                    : heartbeat
+          x-sse-events:
+            - event: connected
+              data:
+                $ref: '#/components/schemas/ConnectedSignal'
+            - event: order-status
+              data:
+                $ref: '#/components/schemas/OrderStatusSignal'
+          x-sse-heartbeat:
+            intervalSeconds: 15
+            comment: heartbeat
+          x-sse-retryMilliseconds: 3000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    MerchantOrderFilterStatus:
+      type: string
+      description: 商家订单视图允许的筛选状态。
+      enum:
+        - PAID
+        - PREPARING
+        - READY
+        - DELIVERING
+        - DELIVERED
+    DeliveryPoolAction:
+      type: string
+      description: 待抢配送池变化原因。
+      enum:
+        - CREATED
+        - CLAIMED
+    OrderItemSnapshot:
+      type: object
+      required:
+        - itemName
+        - unitPrice
+        - quantity
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          nullable: true
+          description: 菜品被物理删除后，订单快照中的菜品 ID 可为空。
+        itemName:
+          type: string
+          maxLength: 120
+          description: 下单时快照的菜品名称。
+        unitPrice:
+          type: number
+          format: double
+          minimum: 0
+          description: 下单时快照的成交单价，对应 DECIMAL(10,2)。
+        quantity:
+          type: integer
+          minimum: 1
+    DeliveryState:
+      type: object
+      required:
+        - orderId
+        - status
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        courierId:
+          type: integer
+          format: int64
+          nullable: true
+        assignedAt:
+          type: string
+          format: date-time
+          nullable: true
+        pickedUpAt:
+          type: string
+          format: date-time
+          nullable: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+    MerchantOrder:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - status
+        - contactName
+        - contactPhone
+        - deliveryAddress
+        - totalAmount
+        - items
+        - createdAt
+        - updatedAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        contactName:
+          type: string
+          maxLength: 100
+        contactPhone:
+          type: string
+          maxLength: 20
+        deliveryAddress:
+          type: string
+          maxLength: 255
+        remark:
+          type: string
+          maxLength: 255
+          nullable: true
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+        paymentMethod:
+          type: string
+          maxLength: 32
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemSnapshot'
+        delivery:
+          $ref: '#/components/schemas/DeliveryState'
+    MerchantOrderListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MerchantOrder'
+    MerchantOrderResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/MerchantOrder'
+    DeliveryPoolItem:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - storeName
+        - storeAddress
+        - deliveryAddress
+        - totalAmount
+        - createdAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        storeName:
+          type: string
+        storeAddress:
+          type: string
+        deliveryAddress:
+          type: string
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+    DeliveryPoolResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeliveryPoolItem'
+    CourierOrder:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - storeName
+        - storeAddress
+        - deliveryAddress
+        - status
+        - totalAmount
+        - updatedAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        storeName:
+          type: string
+        storeAddress:
+          type: string
+        deliveryAddress:
+          type: string
+        remark:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+        assignedAt:
+          type: string
+          format: date-time
+          nullable: true
+        pickedUpAt:
+          type: string
+          format: date-time
+          nullable: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+    CourierOrderListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/CourierOrder'
+    DeliveryStateResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/DeliveryState'
+    TrackingSnapshot:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - status
+        - canReview
+        - reviewSubmitted
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        assignedAt:
+          type: string
+          format: date-time
+          nullable: true
+        pickedUpAt:
+          type: string
+          format: date-time
+          nullable: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        canReview:
+          type: boolean
+          description: 订单已送达且尚未评价时为 true。
+        reviewSubmitted:
+          type: boolean
+          description: 已存在该订单评价时为 true。
+    TrackingResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/TrackingSnapshot'
+    ConnectedSignal:
+      type: object
+      required:
+        - connectedAt
+      properties:
+        connectedAt:
+          type: string
+          format: date-time
+          description: 服务端完成 SSE 连接注册的时间，UTC ISO-8601。
+    OrderStatusSignal:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - status
+        - occurredAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        occurredAt:
+          type: string
+          format: date-time
+          description: 状态变更发生时间，UTC ISO-8601。
+    DeliveryPoolSignal:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - action
+        - occurredAt
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        action:
+          $ref: '#/components/schemas/DeliveryPoolAction'
+        occurredAt:
+          type: string
+          format: date-time
+          description: 配送池变化发生时间，UTC ISO-8601。

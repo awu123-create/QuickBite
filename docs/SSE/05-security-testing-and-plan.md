@@ -20,7 +20,7 @@
 
 - 订单状态转换表覆盖所有合法与非法跳转。
 - `SseNotificationListener` 在事务提交后触发，回滚时不触发。
-- 事件 record 位于 `com.quickbite.sse.event`，事件字段与发布、路由契约一致。
+- 事件 record 位于 `com.quickbite.modules.order` 与 `com.quickbite.modules.delivery` 根包，事件字段与发布、路由契约一致。
 - `SseHub` 频道注册、广播、异常连接剔除、超时与完成回调正确执行。
 - 事件路由满足：
   - `PAID` 通知对应门店与该订单顾客。
@@ -91,7 +91,7 @@
 
 | 项目 | 已冻结决定 |
 |---|---|
-| 事件 record | 包名 `com.quickbite.sse.event`；字段固定为 `OrderStatusChangedEvent(long orderId, long storeId, String status, Instant occurredAt)` 与 `DeliveryPoolChangedEvent(long orderId, long storeId, String action, Instant occurredAt)` |
+| 事件 record | `com.quickbite.modules.order.OrderStatusChangedEvent(long orderId, long storeId, String status, Instant occurredAt)` 与 `com.quickbite.modules.delivery.DeliveryPoolChangedEvent(long orderId, long storeId, String action, Instant occurredAt)` |
 | 应用统一时区 | `Asia/Shanghai`；MySQL 容器/会话、JDBC 转换与 Java 配置保持一致；`occurredAt` 以 UTC `Instant` 输出 `Z` 后缀，前端按浏览器时区展示 |
 | 骑手车型 | `vehicle_type` 只允许 `BICYCLE`、`EBIKE`、`MOTORCYCLE`；数据库 `CHECK`、服务层校验、前端选项与英文种子数据使用同一组值 |
 | 评价图片 | 每条评价 `0` 至 `6` 张，允许为空；单张不超过 `5 MB`；仅允许实际文件签名匹配的 `image/jpeg`、`image/png`、`image/webp`；拒绝 SVG、GIF 与伪造类型 |

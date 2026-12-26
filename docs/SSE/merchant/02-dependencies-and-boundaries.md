@@ -20,7 +20,7 @@
 | 登录态与角色 | 请求能解析出当前登录用户；未登录返回 `401`，非商家返回 `403` | 阻塞 Controller 的最终安全接线，不阻塞 Service 与 SSE 核心 |
 | 门店授权上下文 | 给定 `storeId` 能判断当前商家是否有管理权；无权限返回 `403` | 阻塞商家 REST/SSE 入口，不阻塞以 `storeId` 为参数的内部服务测试 |
 | 授权门店列表 | 页面可获得当前商家的授权门店列表，用于 `?storeId=` 切换 | 阻塞门店切换器联调 |
-| 已付款输入事件 | 订单结算成功后提供 `OrderStatusChangedEvent(PAID)`；事件使用 `com.quickbite.sse.event` 契约 | 阻塞“新付款订单无需刷新出现”的联调，不阻塞种子订单与受控事件测试 |
+| 已付款输入事件 | 订单结算成功后提供 `OrderStatusChangedEvent(PAID)`；事件使用 `com.quickbite.modules.order` 契约 | 阻塞“新付款订单无需刷新出现”的联调，不阻塞种子订单与受控事件测试 |
 | 前端公共壳 | 提供路由挂载点、全局布局、默认英文/中文切换和统一 API 客户端 | 阻塞 `/merchant/orders` 的最终路由接入，不阻塞页面数据和 EventSource 逻辑开发 |
 | 数据库 | 已合入的 MySQL 8.4 `orders`、`order_item`、`delivery`、`merchant_store` 表和索引 | 已就绪，无需等待 |
 
@@ -28,7 +28,7 @@
 
 ### 1. 事件输入
 
-- 事件 record 必须来自 `com.quickbite.sse.event`。
+- 事件 record 必须来自 `com.quickbite.modules.order`（`OrderStatusChangedEvent`）与 `com.quickbite.modules.delivery`（`DeliveryPoolChangedEvent`）。
 - `OrderStatusChangedEvent` 的字段固定为 `orderId`、`storeId`、`status`、`occurredAt`。
 - `occurredAt` 使用 UTC `Instant`；SSE 输出使用 ISO-8601 `Z` 时间。
 - 发布方不能在数据库写入前发布事件，不能直接调用 `SseHub`；本模块在 `AFTER_COMMIT` 后消费。

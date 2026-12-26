@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档状态 | 初稿 v0.7 |
+| 文档状态 | 初稿 v0.8 |
 | 负责人 | 成员 3 |
 | 开发分支 | `docs/sse-design` |
 | 适用范围 | 商家订单工作台、骑手工作台、顾客订单实时进度、评价与晒图 |
@@ -17,7 +17,7 @@
 | [01-architecture-and-events.md](./01-architecture-and-events.md) | 成员 3 范围、LDM/PDM 字段对齐、业务约束、后端组件依赖、领域事件契约与发布责任 |
 | [02-state-machine-and-transactions.md](./02-state-machine-and-transactions.md) | 订单状态机、配送单数据时机、骑手听单规则、条件更新 SQL 与并发保护、评价事务 |
 | [03-api-and-sse-contract.md](./03-api-and-sse-contract.md) | 商家/骑手/顾客 REST 接口、错误约定、SSE 频道鉴权、事件格式与 `SseHub` 生命周期 |
-| [sse.yaml](../api/openapi/sse.yaml) | OpenAPI 3.0.3 机器可读契约，可在 Swagger Editor、Postman、Apifox 等工具中导入管理 |
+| [openapi.yaml](../../api/openapi/openapi.yaml) | OpenAPI 3.0.3 唯一合并契约（由 `api/openapi/spec/{document,shared,courier,delivery,review}.yaml` 分片生成），可在 Swagger Editor、Postman、Apifox 等工具中导入管理 |
 | [04-frontend-realtime.md](./04-frontend-realtime.md) | 快照与 SSE 时序、连接管理器、三个页面交互、SVG 骑手模拟小地图、多语言 |
 | [05-security-testing-and-plan.md](./05-security-testing-and-plan.md) | 鉴权与隐私、后端/数据库/前端测试、联动演示脚本、实施顺序、团队依赖与已冻结契约 |
 
@@ -49,7 +49,7 @@
 
 ## 已冻结契约
 
-- 事件 record 包名：`com.quickbite.sse.event`
+- 事件 record 包名：`com.quickbite.modules.order`（`OrderStatusChangedEvent`）与 `com.quickbite.modules.delivery`（`DeliveryPoolChangedEvent`）
 - 应用统一时区：`Asia/Shanghai`
 - 骑手车型：`BICYCLE`、`EBIKE`、`MOTORCYCLE`
 - 评价图片：每条评价 `0` 至 `6` 张，允许不上传图片；单张不超过 `5 MB`；仅允许 `image/jpeg`、`image/png`、`image/webp`
@@ -63,8 +63,9 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8 | 2026-12-25 | 按业务概念重划模块包（事件迁至 `com.quickbite.modules.{order,delivery}`），OpenAPI 迁至 `api/openapi/spec/` 分片并自动合并 `api/openapi/openapi.yaml` |
 | v0.7 | 2026-12-24 | 新增 `docs/SSE/merchant` 子目录，拆分成员 3 商家端业务流程、依赖边界、实施项与验收测试 |
-| v0.6 | 2026-12-23 | 新增 OpenAPI 3.0.3 机器可读契约 `docs/api/openapi/sse.yaml`，覆盖 15 个 REST/SSE 操作 |
+| v0.6 | 2026-12-23 | 新增 OpenAPI 3.0.3 机器可读契约，覆盖 15 个 REST/SSE 操作 |
 | v0.5 | 2026-12-17 | 冻结事件包、时区、车型枚举、评价图片限制与不引入 Nginx 的部署决定 |
 | v0.4 | 2026-12-17 | 确认 SSE 接口统一使用 `/event` 后缀，移出待冻结事项 |
 | v0.3 | 2026-12-17 | 确认新增由成员 3 维护的 `OrderTrackingController`，顾客追踪快照与订单 SSE 由其独立承载 |

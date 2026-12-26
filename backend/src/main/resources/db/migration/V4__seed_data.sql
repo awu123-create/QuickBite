@@ -93,7 +93,7 @@ VALUES
     (1009, 7, 3, 5, 'DELIVERED', 'Morgan Li', '13800001007', '200 Wujiaochang Road, Shanghai', NULL, 52.00, 'CARD', DATE_SUB(DATE_SUB(@now, INTERVAL 4 DAY), INTERVAL 60 MINUTE), DATE_SUB(DATE_SUB(@now, INTERVAL 4 DAY), INTERVAL 85 MINUTE), DATE_SUB(DATE_SUB(@now, INTERVAL 4 DAY), INTERVAL 20 MINUTE)),
     (1010, 1, 1, 1, 'READY', 'Alex Morgan', '13800001001', '88 West Nanjing Road, Apt 602, Shanghai', 'Call on arrival', 50.00, 'CARD', DATE_SUB(@now, INTERVAL 35 MINUTE), DATE_SUB(@now, INTERVAL 50 MINUTE), DATE_SUB(@now, INTERVAL 5 MINUTE)),
     (1011, 5, 1, 3, 'DELIVERING', 'Jamie Wu', '13800001005', '321 Huaihai Middle Road, Shanghai', NULL, 38.00, 'CASH', DATE_SUB(@now, INTERVAL 45 MINUTE), DATE_SUB(@now, INTERVAL 60 MINUTE), DATE_SUB(@now, INTERVAL 12 MINUTE)),
-    (1012, 6, 2, 4, 'PAID', 'Taylor Xu', '13800001006', '99 Changning Road, Shanghai', NULL, 42.00, 'WALLET', DATE_SUB(@now, INTERVAL 10 MINUTE), DATE_SUB(@now, INTERVAL 18 MINUTE), DATE_SUB(@now, INTERVAL 10 MINUTE)),
+    (1012, 6, 2, 4, 'PAID', 'Taylor Xu', '13800001006', '99 Changning Road, Shanghai', NULL, 36.00, 'WALLET', DATE_SUB(@now, INTERVAL 10 MINUTE), DATE_SUB(@now, INTERVAL 18 MINUTE), DATE_SUB(@now, INTERVAL 10 MINUTE)),
     (1013, 7, 1, 5, 'PENDING_PAYMENT', 'Morgan Li', '13800001007', '200 Wujiaochang Road, Shanghai', NULL, 38.00, NULL, NULL, DATE_SUB(@now, INTERVAL 7 MINUTE), DATE_SUB(@now, INTERVAL 7 MINUTE)),
     (1014, 1, 1, 2, 'CANCELLED', 'Alex Morgan', '13800001001', '16 Century Avenue, Building 3, Shanghai', NULL, 32.00, NULL, NULL, DATE_SUB(DATE_SUB(@now, INTERVAL 3 DAY), INTERVAL 5 MINUTE), DATE_SUB(@now, INTERVAL 3 DAY)),
     (1015, 5, 2, 3, 'PREPARING', 'Jamie Wu', '13800001005', '321 Huaihai Middle Road, Shanghai', 'Less oil', 52.00, 'CARD', DATE_SUB(@now, INTERVAL 22 MINUTE), DATE_SUB(@now, INTERVAL 30 MINUTE), DATE_SUB(@now, INTERVAL 8 MINUTE));
@@ -121,7 +121,7 @@ VALUES
     (19, 1010, 2, 'Black Pepper Beef Rice', 38.00, 1),
     (20, 1010, 3, 'Jasmine Iced Tea', 12.00, 1),
     (21, 1011, 2, 'Black Pepper Beef Rice', 38.00, 1),
-    (22, 1012, 9, 'Classic Lunch Set', 42.00, 1),
+    (22, 1012, 6, 'Spicy Beef Noodles', 36.00, 1),
     (23, 1013, 2, 'Black Pepper Beef Rice', 38.00, 1),
     (24, 1014, 1, 'Herb Chicken Rice', 32.00, 1),
     (25, 1015, 5, 'Scallion Noodle Bowl', 26.00, 2);
