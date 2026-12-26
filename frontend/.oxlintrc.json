@@ -50,7 +50,11 @@
                   "@/app/**",
                   "**/app/**"
                 ],
-                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+                "message": "features 禁止横向互引、反向依赖；本模块内部请使用相对路径导入。"
+              },
+              {
+                "group": ["vue-router"],
+                "message": "features 禁止导入 vue-router，路由跳转请在 pages 层完成后通过 props/回调传入。"
               }
             ]
           }
@@ -77,7 +81,11 @@
                   "@/app/**",
                   "**/app/**"
                 ],
-                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+                "message": "features 禁止横向互引、反向依赖；本模块内部请使用相对路径导入。"
+              },
+              {
+                "group": ["vue-router"],
+                "message": "features 禁止导入 vue-router，路由跳转请在 pages 层完成后通过 props/回调传入。"
               }
             ]
           }
@@ -104,7 +112,11 @@
                   "@/app/**",
                   "**/app/**"
                 ],
-                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+                "message": "features 禁止横向互引、反向依赖；本模块内部请使用相对路径导入。"
+              },
+              {
+                "group": ["vue-router"],
+                "message": "features 禁止导入 vue-router，路由跳转请在 pages 层完成后通过 props/回调传入。"
               }
             ]
           }
@@ -140,6 +152,10 @@
               {
                 "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
                 "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              },
+              {
+                "group": ["@/app/**", "**/app/**", "@/shell/**", "**/shell/**"],
+                "message": "pages 禁止导入 app 或 shell；页面外壳由路由布局挂载，公共样式使用 shared 或全局类。"
               }
             ]
           }
@@ -175,6 +191,10 @@
               {
                 "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
                 "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              },
+              {
+                "group": ["@/app/**", "**/app/**", "@/shell/**", "**/shell/**"],
+                "message": "pages 禁止导入 app 或 shell；页面外壳由路由布局挂载，公共样式使用 shared 或全局类。"
               }
             ]
           }
@@ -210,6 +230,10 @@
               {
                 "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
                 "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              },
+              {
+                "group": ["@/app/**", "**/app/**"],
+                "message": "shell 禁止反向导入 app，路由实例与查询客户端由 app 组合根管理。"
               }
             ]
           }
