@@ -1,0 +1,109 @@
+components:
+  parameters:
+    StoreId:
+      name: storeId
+      in: path
+      required: true
+      description: 已授权门店 ID。
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      description: 订单 ID。
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+  responses:
+    BadRequest:
+      description: 参数格式、品种或枚举值不合法。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 未登录或会话失效。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 无门店授权、非骑手或非订单所有者。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 目标订单或配送单不存在。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 非法状态转换、并发冲突、已有在途单时收工或重复评价。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 未预期的服务端错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    OrderStatus:
+      type: string
+      description: 订单状态机枚举。
+      enum:
+        - PENDING_PAYMENT
+        - PAID
+        - PREPARING
+        - READY
+        - DELIVERING
+        - DELIVERED
+        - CANCELLED
+    VehicleType:
+      type: string
+      description: 骑手车型枚举。
+      enum:
+        - BICYCLE
+        - EBIKE
+        - MOTORCYCLE
+    SuccessMeta:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+          example: 0
+        message:
+          type: string
+          example: ok
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - data
+      properties:
+        code:
+          type: integer
+          minimum: 1
+          example: 40901
+        message:
+          type: string
+          example: Order state conflict.
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          example: null

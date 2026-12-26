@@ -8,7 +8,7 @@ Course project for **Database Systems (1500370003)** — a full-stack food order
 
 ## Tech Stack
 
-- **Frontend**: Vue 3, Vue Router 4, Tailwind CSS 4, custom CSS/JS, built-in `EN | 中文` UI toggle (default `EN`), native `EventSource` (SSE)
+- **Frontend**: Vue 3, TypeScript, Vue Router 4, Tailwind CSS 4, custom CSS, built-in `EN | 中文` UI toggle (default `EN`), native `EventSource` (SSE)
 - **Backend**: Java 21, Spring Boot 3.5 (`Spring Web`, `JdbcClient` explicit native SQL, `Flyway` database migrations, `ApplicationEvent` domain events decoupling `SseEmitter`, `BCrypt` + `HttpSession` cookie auth, unified `{ code, message, data }` REST envelope)
 - **Relational Database**: MySQL 8.4 LTS (`mysql:8.4`, 13 3NF-normalized business tables, `VARCHAR(32) + CHECK` domain constraints, native `INTERSECT` / `EXCEPT`, covering all 9 complex SQL query categories)
 - **Object Storage**: MinIO (`minio/minio` + `minio/mc`, stateless S3-compatible media storage for dish photos and multi-image reviews; MySQL stores URL/key metadata only)

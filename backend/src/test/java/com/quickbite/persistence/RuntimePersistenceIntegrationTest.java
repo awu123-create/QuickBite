@@ -1,0 +1,187 @@
+/*
+ * 测试数据：
+ * - V4 种子：user_id=3 的骑手为 EBIKE、听单中；delivery 1011 已由 rider 3 取餐但未送达。
+ * - V4 种子：review 1001 为 5 星且有 2 张按 sort_order=0、1 排序的 review_image。
+ * - 在回滚事务中把 rider 4 改为 MOTORCYCLE、使用 rider 4 抢 delivery 1010，
+ *   对 delivery 1011 标记送达，并为已送达且未评价的 order 1003 写入评价和 2 张图片。
+ * - 门店 2 的订单 1012 为 PAID，总额 36.00，明细仅含 itemId=6 的 "Spicy Beef Noodles"（单价 36.00、数量 1）。
+ * - 在同一回滚事务中对订单 1012 依次执行商家接单与标记出餐。
+ * - Hikari 连接初始化 SQL 将 MySQL 会话时区固定为 +08:00。
+ * - 使用 Spring Boot 完整上下文和真实 MySQL 8.4；仅在 QUICKBITE_IT=true 时运行。
+ *
+ * 期望结果：
+ * - 仓储把 courier、delivery、review、review_image 行完整映射为运行时 record。
+ * - 连接会话时区为 +08:00，DATETIME 按 Asia/Shanghai 转为 UTC Instant。
+ * - 条件抢单只有首次影响 1 行；第二骑手抢同一配送返回 false。
+ * - 批量图片写入返回由数据库生成的 image_id，并保持 sort_order 0、1 顺序。
+ * - 商家订单快照正确映射门店 2 订单 1012 的金额与菜品明细；接单后推进为 PREPARING，出餐后推进为 READY 并生成未领取配送单。
+ * - 测试事务结束时回滚，不污染种子数据库；共运行 2 个测试，期望 2 个通过。
+ *
+ * 测试过程：
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V4。
+ * 2. 通过仓储读取种子对象并断言字段、空值和 UTC 时间映射。
+ * 3. 在事务内执行更新、抢单、取餐、送达、评价、多图写入以及订单 1012 接单与出餐，随后断言返回值及关联记录。
+ */
+package com.quickbite.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.quickbite.modules.courier.VehicleType;
+import com.quickbite.modules.courier.internal.Courier;
+import com.quickbite.modules.courier.internal.CourierRepository;
+import com.quickbite.modules.delivery.internal.Delivery;
+import com.quickbite.modules.delivery.internal.DeliveryRepository;
+import com.quickbite.modules.delivery.internal.MerchantOrderService;
+import com.quickbite.modules.delivery.internal.MerchantOrderView;
+import com.quickbite.modules.delivery.internal.OrderItemView;
+import com.quickbite.modules.order.OrderStatus;
+import com.quickbite.modules.review.internal.Review;
+import com.quickbite.modules.review.internal.ReviewImage;
+import com.quickbite.modules.review.internal.ReviewRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 验证运行时领域对象通过 JdbcClient 与 MySQL 表进行双向映射和条件更新。
+ */
+@SpringBootTest
+@Transactional
+@EnabledIfEnvironmentVariable(named = "QUICKBITE_IT", matches = "true")
+class RuntimePersistenceIntegrationTest {
+
+    @Autowired
+    private CourierRepository courierRepository;
+
+    @Autowired
+    private DeliveryRepository deliveryRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private MerchantOrderService merchantOrderService;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    /** 种子数据库行必须完整映射为运行时 record，并保持可空字段语义。 */
+    @Test
+    void readsSeedRowsIntoRuntimeObjects() {
+        assertEquals(
+                "+08:00",
+                jdbcClient.sql("SELECT @@session.time_zone").query(String.class).single());
+
+        Courier courier = courierRepository.findById(3L).orElseThrow();
+        assertEquals(3L, courier.userId());
+        assertEquals(VehicleType.EBIKE, courier.vehicleType());
+        assertTrue(courier.isAvailable());
+        assertNotNull(courier.createdAt());
+        assertNotNull(courier.updatedAt());
+        assertTrue(courier.updatedAt().isAfter(courier.createdAt()));
+
+        Delivery active = deliveryRepository.findById(1011L).orElseThrow();
+        assertEquals(1011L, active.orderId());
+        assertEquals(3L, active.courierId());
+        assertNotNull(active.assignedAt());
+        assertNotNull(active.pickedUpAt());
+        assertNull(active.deliveredAt());
+        assertTrue(
+                deliveryRepository.findActiveByCourier(3L).stream().anyMatch(delivery -> delivery.orderId() == 1011L));
+        assertTrue(deliveryRepository.findUnclaimed().stream().anyMatch(delivery -> delivery.orderId() == 1010L));
+        Delivery unclaimed = deliveryRepository.findById(1010L).orElseThrow();
+        assertNull(unclaimed.courierId());
+        assertNull(unclaimed.assignedAt());
+        assertNull(unclaimed.pickedUpAt());
+        assertNull(unclaimed.deliveredAt());
+
+        Review review = reviewRepository.findByOrderId(1001L).orElseThrow();
+        assertEquals(1001L, review.orderId());
+        assertEquals(5, review.rating());
+        assertNotNull(review.comment());
+        assertNotNull(review.createdAt());
+
+        List<ReviewImage> images = reviewRepository.findImagesByOrderId(1001L);
+        assertEquals(2, images.size());
+        assertEquals(0, images.get(0).sortOrder());
+        assertEquals(1, images.get(1).sortOrder());
+        assertEquals(1001L, images.get(0).orderId());
+        assertTrue(images.get(0).imageId() > 0);
+        assertNotNull(images.get(0).createdAt());
+
+        MerchantOrderView paidOrder = merchantOrderService.getOrder(2L, 1012L);
+        assertEquals(1012L, paidOrder.orderId());
+        assertEquals(2L, paidOrder.storeId());
+        assertEquals(OrderStatus.PAID, paidOrder.status());
+        assertEquals(0, new BigDecimal("36.00").compareTo(paidOrder.totalAmount()));
+        assertNull(paidOrder.delivery());
+        assertEquals(1, paidOrder.items().size());
+        OrderItemView item = paidOrder.items().getFirst();
+        assertEquals(6L, item.itemId());
+        assertEquals("Spicy Beef Noodles", item.itemName());
+        assertEquals(0, new BigDecimal("36.00").compareTo(item.unitPrice()));
+        assertEquals(1, item.quantity());
+        assertTrue(merchantOrderService.listOrders(2L, "PAID").stream().anyMatch(order -> order.orderId() == 1012L));
+    }
+
+    /** 仓储写入必须更新运行时对象，并保持抢单条件更新与数据库主键生成。 */
+    @Test
+    void persistsRuntimeObjectsInsideTransaction() {
+        Courier updatedCourier =
+                courierRepository.update(4L, VehicleType.MOTORCYCLE, true).orElseThrow();
+        assertEquals(VehicleType.MOTORCYCLE, updatedCourier.vehicleType());
+        assertTrue(updatedCourier.isAvailable());
+
+        assertTrue(deliveryRepository.claim(1010L, 4L));
+        assertFalse(deliveryRepository.claim(1010L, 3L));
+        Delivery claimed = deliveryRepository.findById(1010L).orElseThrow();
+        assertEquals(4L, claimed.courierId());
+        assertNotNull(claimed.assignedAt());
+        assertNull(claimed.pickedUpAt());
+
+        assertTrue(deliveryRepository.markPickedUp(1010L, 4L));
+        Delivery pickedUp = deliveryRepository.findById(1010L).orElseThrow();
+        assertNotNull(pickedUp.pickedUpAt());
+
+        assertTrue(deliveryRepository.markDelivered(1011L, 3L));
+        assertNotNull(deliveryRepository.findById(1011L).orElseThrow().deliveredAt());
+
+        Review review = reviewRepository.createReview(1003L, 5, "Runtime mapping test");
+        assertEquals(1003L, review.orderId());
+        assertEquals(5, review.rating());
+        assertEquals("Runtime mapping test", review.comment());
+
+        List<ReviewImage> images = reviewRepository.createImages(
+                1003L,
+                List.of(
+                        "quickbite-media/reviews/2026/12/runtime-1.jpg",
+                        "quickbite-media/reviews/2026/12/runtime-2.jpg"));
+        assertEquals(2, images.size());
+        assertEquals(0, images.get(0).sortOrder());
+        assertEquals(1, images.get(1).sortOrder());
+        assertTrue(images.get(0).imageId() > 0);
+        assertTrue(images.get(1).imageId() > images.get(0).imageId());
+        assertEquals(2, reviewRepository.findImagesByOrderId(1003L).size());
+
+        MerchantOrderView accepted = merchantOrderService.acceptOrder(2L, 1012L);
+        assertEquals(OrderStatus.PREPARING, accepted.status());
+        assertNull(deliveryRepository.findById(1012L).orElse(null));
+
+        MerchantOrderView ready = merchantOrderService.readyOrder(2L, 1012L);
+        assertEquals(OrderStatus.READY, ready.status());
+        assertNotNull(ready.delivery());
+        assertEquals(1012L, ready.delivery().orderId());
+        Delivery createdDelivery = deliveryRepository.findById(1012L).orElseThrow();
+        assertEquals(1012L, createdDelivery.orderId());
+        assertNull(createdDelivery.courierId());
+    }
+}

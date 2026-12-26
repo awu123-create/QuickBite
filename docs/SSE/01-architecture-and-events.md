@@ -103,10 +103,10 @@ Controller / Transactional Service
 
 ### 1. 事件结构
 
-领域事件契约固定位于 `com.quickbite.sse.event`，字段命名固定如下：
+领域事件契约分别位于订单与配送模块根包（`com.quickbite.modules.order` 与 `com.quickbite.modules.delivery`），字段命名固定如下：
 
 ```java
-package com.quickbite.sse.event;
+package com.quickbite.modules.order;
 
 public record OrderStatusChangedEvent(
         long orderId,
@@ -114,6 +114,10 @@ public record OrderStatusChangedEvent(
         String status,
         Instant occurredAt
 ) {}
+```
+
+```java
+package com.quickbite.modules.delivery;
 
 public record DeliveryPoolChangedEvent(
         long orderId,

@@ -1,9 +1,8 @@
 package com.quickbite;
 
+import java.util.TimeZone;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-import java.util.TimeZone;
 
 /**
  * QuickBite 后端应用入口，统一设置项目运行时时区并启动 Spring Boot。

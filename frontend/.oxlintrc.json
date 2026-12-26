@@ -1,0 +1,245 @@
+{
+  "ignorePatterns": ["dist/**", "node_modules/**", "src/shared/api/generated/**"],
+  "plugins": ["typescript", "vue", "oxc", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/features/*/**", "!@/features/*/index", "!@/features/*/index.ts"],
+            "message": "禁止深层导入 feature 私有文件，请使用 @/features/<domain> 公开出口。"
+          },
+          {
+            "group": [
+              "./**/features/*/**",
+              "../**/features/*/**",
+              "!./**/features/*/index",
+              "!../**/features/*/index",
+              "!./**/features/*/index.ts",
+              "!../**/features/*/index.ts"
+            ],
+            "message": "禁止通过相对路径深层导入 feature 私有文件，请使用公开出口。"
+          }
+        ]
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "oxc/no-const-enum": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/features/**/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features/**",
+                  "**/features/**",
+                  "@/pages/**",
+                  "**/pages/**",
+                  "@/shell/**",
+                  "**/shell/**",
+                  "@/app/**",
+                  "**/app/**"
+                ],
+                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/*/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../*",
+                  "../*/**",
+                  "@/features/**",
+                  "**/features/**",
+                  "@/pages/**",
+                  "**/pages/**",
+                  "@/shell/**",
+                  "**/shell/**",
+                  "@/app/**",
+                  "**/app/**"
+                ],
+                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/*/*/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../../*",
+                  "../../*/**",
+                  "@/features/**",
+                  "**/features/**",
+                  "@/pages/**",
+                  "**/pages/**",
+                  "@/shell/**",
+                  "**/shell/**",
+                  "@/app/**",
+                  "**/app/**"
+                ],
+                "message": "features 禁止横向依赖兄弟 feature，也禁止反向依赖 pages、shell 或 app。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pages/**/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/*/index", "!@/features/*/index.ts"],
+                "message": "禁止深层导入 feature 私有文件，请使用 @/features/<domain> 公开出口。"
+              },
+              {
+                "group": [
+                  "./**/features/*/**",
+                  "../**/features/*/**",
+                  "!./**/features/*/index",
+                  "!../**/features/*/index",
+                  "!./**/features/*/index.ts",
+                  "!../**/features/*/index.ts"
+                ],
+                "message": "禁止通过相对路径深层导入 feature 私有文件，请使用公开出口。"
+              },
+              {
+                "group": ["@/pages/**", "**/pages/**"],
+                "message": "pages 之间禁止互相导入，复用逻辑请下沉至 features 或 shared。"
+              },
+              {
+                "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
+                "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pages/*/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/*/index", "!@/features/*/index.ts"],
+                "message": "禁止深层导入 feature 私有文件，请使用 @/features/<domain> 公开出口。"
+              },
+              {
+                "group": [
+                  "./**/features/*/**",
+                  "../**/features/*/**",
+                  "!./**/features/*/index",
+                  "!../**/features/*/index",
+                  "!./**/features/*/index.ts",
+                  "!../**/features/*/index.ts"
+                ],
+                "message": "禁止通过相对路径深层导入 feature 私有文件，请使用公开出口。"
+              },
+              {
+                "group": ["@/pages/**", "**/pages/**", "../*", "../*/**"],
+                "message": "pages 之间禁止通过别名或相对路径互相导入。"
+              },
+              {
+                "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
+                "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shell/**/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/*/index", "!@/features/*/index.ts"],
+                "message": "禁止深层导入 feature 私有文件，请使用 @/features/<domain> 公开出口。"
+              },
+              {
+                "group": [
+                  "./**/features/*/**",
+                  "../**/features/*/**",
+                  "!./**/features/*/index",
+                  "!../**/features/*/index",
+                  "!./**/features/*/index.ts",
+                  "!../**/features/*/index.ts"
+                ],
+                "message": "禁止通过相对路径深层导入 feature 私有文件，请使用公开出口。"
+              },
+              {
+                "group": ["@/pages/**", "**/pages/**"],
+                "message": "shell 禁止反向导入 pages。"
+              },
+              {
+                "group": ["@/shared/api/generated/**", "**/shared/api/generated/**"],
+                "message": "pages 与 shell 禁止直接依赖生成客户端，请通过 features 组合传输逻辑。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**/*.{ts,vue}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features/**",
+                  "**/features/**",
+                  "@/pages/**",
+                  "**/pages/**",
+                  "@/shell/**",
+                  "**/shell/**",
+                  "@/app/**",
+                  "**/app/**"
+                ],
+                "message": "shared 禁止反向导入 features、pages、shell 或 app。"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
