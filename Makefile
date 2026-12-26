@@ -13,6 +13,7 @@ IT_PROJECT ?= quickbite-it
 IT_MYSQL_PORT ?= 13306
 IT_MYSQL_CONTAINER ?= $(IT_PROJECT)-mysql
 IT_DB_URL := jdbc:mysql://localhost:$(IT_MYSQL_PORT)/quickbite?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+FRONTEND_DEPS_STAMP := frontend/node_modules/.package-lock.json
 
 .PHONY: help setup-hooks format openapi-check backend-verify backend-it frontend-verify check
 
@@ -29,13 +30,16 @@ help:
 setup-hooks:
 	pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
 
-format:
+$(FRONTEND_DEPS_STAMP): frontend/package.json frontend/package-lock.json
+	npm --prefix frontend ci
+
+format: $(FRONTEND_DEPS_STAMP)
 	cd backend && $(MVNW) -B spotless:apply
 	./scripts/bundle-openapi.sh
 	npm --prefix frontend run api:generate
 	npm --prefix frontend run format
 
-openapi-check:
+openapi-check: $(FRONTEND_DEPS_STAMP)
 	./scripts/bundle-openapi.sh --check
 	npm --prefix frontend run openapi:lint
 	@set -e; \
@@ -66,7 +70,7 @@ openapi-check:
 backend-verify:
 	cd backend && $(MVNW) -B verify
 
-frontend-verify:
+frontend-verify: $(FRONTEND_DEPS_STAMP)
 	npm --prefix frontend run verify
 
 check:
