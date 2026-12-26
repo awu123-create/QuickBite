@@ -21,6 +21,8 @@ servers:
 security:
   - cookieAuth: []
 tags:
+  - name: Auth
+    description: 骑手注册、登录、登出与当前登录用户资料
   - name: Merchant Orders
     description: 商家门店订单快照、接单、出餐和门店订单 SSE
   - name: Courier
