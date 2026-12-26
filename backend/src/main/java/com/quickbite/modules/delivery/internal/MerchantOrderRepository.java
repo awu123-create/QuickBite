@@ -1,5 +1,6 @@
 package com.quickbite.modules.delivery.internal;
 
+import com.quickbite.modules.delivery.DeliveryState;
 import com.quickbite.modules.order.OrderStatus;
 import com.quickbite.platform.persistence.JdbcTime;
 import java.math.BigDecimal;
@@ -168,9 +169,9 @@ public class MerchantOrderRepository {
     private static OrderRow mapOrderRow(ResultSet resultSet) throws SQLException {
         OrderStatus status = OrderStatus.valueOf(resultSet.getString("status"));
         Long deliveryOrderId = resultSet.getObject("delivery_order_id", Long.class);
-        DeliveryStateView delivery = deliveryOrderId == null
+        DeliveryState delivery = deliveryOrderId == null
                 ? null
-                : new DeliveryStateView(
+                : new DeliveryState(
                         deliveryOrderId,
                         status,
                         resultSet.getObject("courier_id", Long.class),
@@ -209,7 +210,7 @@ public class MerchantOrderRepository {
             Instant paidAt,
             Instant createdAt,
             Instant updatedAt,
-            DeliveryStateView delivery) {
+            DeliveryState delivery) {
 
         private MerchantOrderView toView(List<OrderItemView> items) {
             return new MerchantOrderView(
