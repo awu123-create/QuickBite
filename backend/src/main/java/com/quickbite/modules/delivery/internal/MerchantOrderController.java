@@ -1,7 +1,9 @@
 package com.quickbite.modules.delivery.internal;
 
 import com.quickbite.platform.api.ApiResponse;
+import com.quickbite.platform.sse.SseHub;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,21 +12,25 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * 商家门店订单工作台的订单快照、接单备餐与出餐 REST 入口。
+ * 商家门店订单工作台的订单快照、接单备餐、出餐与 SSE 入口。
  */
 @RestController
 @RequestMapping("/api/merchant/stores/{storeId}/orders")
 public class MerchantOrderController {
 
     private final MerchantOrderService merchantOrderService;
+    private final SseHub sseHub;
 
     /**
      * @param merchantOrderService 商家订单工作台服务
+     * @param sseHub SSE 连接管理器
      */
-    public MerchantOrderController(MerchantOrderService merchantOrderService) {
+    public MerchantOrderController(MerchantOrderService merchantOrderService, SseHub sseHub) {
         this.merchantOrderService = merchantOrderService;
+        this.sseHub = sseHub;
     }
 
     /**
@@ -62,6 +68,17 @@ public class MerchantOrderController {
     @PostMapping("/{orderId}/ready")
     public ApiResponse<MerchantOrderView> readyOrder(@PathVariable long storeId, @PathVariable long orderId) {
         return ApiResponse.ok(merchantOrderService.readyOrder(storeId, orderId));
+    }
+
+    /**
+     * 建立商家门店订单 SSE 连接。
+     *
+     * @param storeId 门店 ID
+     * @return SSE 长连接
+     */
+    @GetMapping(path = "/event", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamOrders(@PathVariable long storeId) {
+        return sseHub.subscribe(SseHub.merchantStoreChannel(storeId));
     }
 
     /**
