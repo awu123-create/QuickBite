@@ -139,6 +139,20 @@ public class AuthService {
     }
 
     /**
+     * 要求当前会话为已登录顾客并返回其用户 ID，供顾客追踪与评价接口鉴权使用。
+     *
+     * @param session 当前请求的 HttpSession
+     * @return 顾客用户 ID
+     */
+    public long requireCustomerId(HttpSession session) {
+        SessionUser user = requireCurrentUser(session);
+        if (user.role() != SessionRole.CUSTOMER) {
+            throw AuthException.forbidden("Customer role is required.");
+        }
+        return user.userId();
+    }
+
+    /**
      * 要求当前会话为已登录商家并返回其用户 ID。
      *
      * @param session 当前请求的 HttpSession

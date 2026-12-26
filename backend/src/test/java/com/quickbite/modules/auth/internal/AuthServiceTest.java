@@ -6,7 +6,7 @@
  * - 重复邮箱场景令 existsByEmail=true；非法车型场景使用 vehicleType="SKATEBOARD"。
  * - 登录场景：StoredUser(userId=3, email="courier@quickbite.test", passwordHash="hashed-password",
  *   fullName="Drew Chen", phone="13800001003", role=COURIER)。
- * - 会话场景：MockHttpSession 分别保存 COURIER(3)、MERCHANT(2) 或为空。
+ * - 会话场景：MockHttpSession 分别保存 CUSTOMER(1)、COURIER(3)、MERCHANT(2) 或为空。
  * - V4 种子哈希固定为 "$2y$10$Rts.gILzuh/TPbJYRJWu2Oi.AYMMttTuMlG4qQyJzBpPlCXiYLKbi"，对应明文 "demo1234"。
  *
  * 期望结果：
@@ -14,7 +14,7 @@
  *   并调用骑手端口写入 EBIKE 且 isAvailable=true。
  * - 重复邮箱抛出 409/40900 冲突；非法车型抛出 400/40000 参数错误且不写库。
  * - 正确凭证登录返回 SessionUser(3, COURIER)；错误密码抛出 401/40100。
- * - 会话角色与门店授权校验：缺失会话 401，非骑手 403，未授权门店 403，已授权门店通过。
+ * - 会话角色与门店授权校验：缺失会话 401，非骑手/非顾客 403，未授权门店 403，已授权门店通过。
  * - BCryptPasswordEncoder 必须能校验 V4 种子中的 $2y$10$ 哈希与 "demo1234"。
  * - 共运行 8 个测试，期望 8 个通过。
  *
@@ -167,6 +167,13 @@ class AuthServiceTest {
         MockHttpSession courierSession = new MockHttpSession();
         courierSession.setAttribute(SessionKeys.CURRENT_USER, new SessionUser(3L, SessionRole.COURIER));
         assertEquals(3L, authService.requireCourierId(courierSession));
+
+        MockHttpSession customerSession = new MockHttpSession();
+        customerSession.setAttribute(SessionKeys.CURRENT_USER, new SessionUser(1L, SessionRole.CUSTOMER));
+        assertEquals(1L, authService.requireCustomerId(customerSession));
+        AuthException customerRoleRejected =
+                assertThrows(AuthException.class, () -> authService.requireCustomerId(courierSession));
+        assertEquals(HttpStatus.FORBIDDEN, customerRoleRejected.status());
     }
 
     /** 门店授权校验必须放行已授权门店并拒绝未授权门店。 */
