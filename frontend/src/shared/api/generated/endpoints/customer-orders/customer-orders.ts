@@ -12,9 +12,71 @@
  *
  * OpenAPI spec version: 0.5.0
  */
-import type { CustomerOrderListResponse } from '../../models'
+import type {
+  CreateOrderRequest,
+  CustomerOrderDetailResponse,
+  CustomerOrderListResponse,
+  PayOrderRequest,
+} from '../../models'
 
 import { apiRequest } from '../../../request.ts'
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>()
+  const layers: [string, string | readonly string[]][][] = []
+  for (const source of sources.reverse()) {
+    if (!source) continue
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            )
+    const layer: [string, string | readonly string[]][] = []
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)])
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase())
+    layers.push(layer)
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >
+}
+
+export const getCreateOrderUrl = () => {
+  return `/api/orders`
+}
+
+/**
+ * 在单个事务内锁定当前顾客购物车、校验门店营业与菜品可售、读取本人地址快照、
+ * 写入 `PENDING_PAYMENT` 订单及 `order_item`，并仅清除本次已锁定购物车项。
+ * 空购物车、打烊门店、不可售菜品或重复结算返回 `409`。
+ * @summary 从当前门店购物车锁单
+ */
+export const createOrder = async (
+  createOrderRequest: CreateOrderRequest,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CustomerOrderDetailResponse> => {
+  return apiRequest<CustomerOrderDetailResponse>(getCreateOrderUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createOrderRequest),
+  })
+}
 
 export const getListCustomerOrdersUrl = () => {
   return `/api/orders`
@@ -31,5 +93,64 @@ export const listCustomerOrders = async (
   return apiRequest<CustomerOrderListResponse>(getListCustomerOrdersUrl(), {
     ...options,
     method: 'GET',
+  })
+}
+
+export const getGetCustomerOrderUrl = (orderId: number) => {
+  return `/api/orders/${orderId}`
+}
+
+/**
+ * 仅订单所有者可读取，包含订单快照与明细，用于确认页和收银台。
+ * @summary 获取当前顾客订单详情
+ */
+export const getCustomerOrder = async (
+  orderId: number,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CustomerOrderDetailResponse> => {
+  return apiRequest<CustomerOrderDetailResponse>(getGetCustomerOrderUrl(orderId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getPayOrderUrl = (orderId: number) => {
+  return `/api/orders/${orderId}/pay`
+}
+
+/**
+ * 仅订单所有者可在 `PENDING_PAYMENT` 状态完成一次模拟支付。条件更新写入
+ * `PAID`、支付方式与付款时间；重复支付或已取消返回 `409`，提交后发布统一状态事件。
+ * @summary 支付待付款订单
+ */
+export const payOrder = async (
+  orderId: number,
+  payOrderRequest: PayOrderRequest,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CustomerOrderDetailResponse> => {
+  return apiRequest<CustomerOrderDetailResponse>(getPayOrderUrl(orderId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(payOrderRequest),
+  })
+}
+
+export const getCancelOrderUrl = (orderId: number) => {
+  return `/api/orders/${orderId}/cancel`
+}
+
+/**
+ * 仅订单所有者可取消 `PENDING_PAYMENT` 订单并推进至 `CANCELLED`；
+ * 已付款、已取消或不存在分别返回对应错误。
+ * @summary 取消未付款订单
+ */
+export const cancelOrder = async (
+  orderId: number,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CustomerOrderDetailResponse> => {
+  return apiRequest<CustomerOrderDetailResponse>(getCancelOrderUrl(orderId), {
+    ...options,
+    method: 'POST',
   })
 }

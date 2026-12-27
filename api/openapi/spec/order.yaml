@@ -1,5 +1,43 @@
 paths:
   /api/orders:
+    post:
+      tags:
+        - Customer Orders
+      summary: 从当前门店购物车锁单
+      description: |
+        在单个事务内锁定当前顾客购物车、校验门店营业与菜品可售、读取本人地址快照、
+        写入 `PENDING_PAYMENT` 订单及 `order_item`，并仅清除本次已锁定购物车项。
+        空购物车、打烊门店、不可售菜品或重复结算返回 `409`。
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            example:
+              storeId: 1
+              addressId: 1
+              remark: No cilantro
+      responses:
+        '201':
+          description: 已锁定待付款订单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrderDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
     get:
       tags:
         - Customer Orders
@@ -21,8 +59,225 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/orders/{orderId}:
+    get:
+      tags:
+        - Customer Orders
+      summary: 获取当前顾客订单详情
+      description: 仅订单所有者可读取，包含订单快照与明细，用于确认页和收银台。
+      operationId: getCustomerOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 当前顾客订单详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrderDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{orderId}/pay:
+    post:
+      tags:
+        - Customer Orders
+      summary: 支付待付款订单
+      description: |
+        仅订单所有者可在 `PENDING_PAYMENT` 状态完成一次模拟支付。条件更新写入
+        `PAID`、支付方式与付款时间；重复支付或已取消返回 `409`，提交后发布统一状态事件。
+      operationId: payOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayOrderRequest'
+            example:
+              paymentMethod: CARD
+      responses:
+        '200':
+          description: 已付款订单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrderDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{orderId}/cancel:
+    post:
+      tags:
+        - Customer Orders
+      summary: 取消未付款订单
+      description: |
+        仅订单所有者可取消 `PENDING_PAYMENT` 订单并推进至 `CANCELLED`；
+        已付款、已取消或不存在分别返回对应错误。
+      operationId: cancelOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 已取消订单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrderDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   schemas:
+    PaymentMethod:
+      type: string
+      description: 模拟收银台支持的支付方式。
+      enum:
+        - CARD
+        - WALLET
+        - CASH
+    CreateOrderRequest:
+      type: object
+      required:
+        - storeId
+        - addressId
+      properties:
+        storeId:
+          type: integer
+          format: int64
+          minimum: 1
+        addressId:
+          type: integer
+          format: int64
+          minimum: 1
+        remark:
+          type: string
+          maxLength: 255
+          nullable: true
+          description: 可选订单备注；空白值写为 null。
+    PayOrderRequest:
+      type: object
+      required:
+        - paymentMethod
+      properties:
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+    CustomerOrderItem:
+      type: object
+      required:
+        - orderItemId
+        - itemName
+        - unitPrice
+        - quantity
+      properties:
+        orderItemId:
+          type: integer
+          format: int64
+        itemId:
+          type: integer
+          format: int64
+          nullable: true
+          description: 原菜品 ID；菜品被物理删除后为 null，订单仍保留名称与单价快照。
+        itemName:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+          minimum: 0
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+    CustomerOrderDetail:
+      type: object
+      required:
+        - orderId
+        - storeId
+        - storeName
+        - status
+        - contactName
+        - contactPhone
+        - deliveryAddress
+        - totalAmount
+        - createdAt
+        - updatedAt
+        - items
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        storeId:
+          type: integer
+          format: int64
+        storeName:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        deliveryAddress:
+          type: string
+        remark:
+          type: string
+          nullable: true
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+        paymentMethod:
+          type: string
+          nullable: true
+          enum:
+            - CARD
+            - WALLET
+            - CASH
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerOrderItem'
+    CustomerOrderDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/CustomerOrderDetail'
     CustomerOrderSummary:
       type: object
       required:
