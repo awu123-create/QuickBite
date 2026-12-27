@@ -30,6 +30,21 @@ export function createAppRouter(history?: RouterHistory): Router {
             component: () => import('@/pages/courier/CourierPage.vue'),
           },
           {
+            path: 'stores/:id',
+            name: 'store-ordering',
+            component: () => import('@/pages/stores/StoreOrderingPage.vue'),
+          },
+          {
+            path: 'checkout',
+            name: 'checkout',
+            component: () => import('@/pages/checkout/CheckoutPage.vue'),
+          },
+          {
+            path: 'pay/:orderId',
+            name: 'payment',
+            component: () => import('@/pages/payment/PaymentPage.vue'),
+          },
+          {
             path: 'orders',
             name: 'customer-orders',
             component: () => import('@/pages/orders/CustomerOrdersPage.vue'),

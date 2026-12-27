@@ -14,6 +14,12 @@ export interface CustomerOrderLabels {
   placedAt: string
   paidAt: string
   openOrder: string
+  payNow: string
+  cancelOrder: string
+  cancelling: string
+  confirmCancel: string
+  keepOrder: string
+  actionFailed: string
   emptyTitle: string
   emptyDescription: string
   signInTitle: string
@@ -41,6 +47,12 @@ export const customerOrderLabels: Record<Locale, CustomerOrderLabels> = {
     placedAt: 'Placed',
     paidAt: 'Paid',
     openOrder: 'Track order',
+    payNow: 'Pay now',
+    cancelOrder: 'Cancel order',
+    cancelling: 'Cancelling',
+    confirmCancel: 'Confirm cancel',
+    keepOrder: 'Keep order',
+    actionFailed: 'The order changed. Refresh the list and try again.',
     emptyTitle: 'No orders yet',
     emptyDescription: 'Orders placed with this account will appear here automatically.',
     signInTitle: 'Sign in to view orders',
@@ -66,6 +78,12 @@ export const customerOrderLabels: Record<Locale, CustomerOrderLabels> = {
     placedAt: '下单时间',
     paidAt: '付款时间',
     openOrder: '查看追踪',
+    payNow: '继续付款',
+    cancelOrder: '取消订单',
+    cancelling: '取消中',
+    confirmCancel: '确认取消',
+    keepOrder: '保留订单',
+    actionFailed: '订单状态已变化，请刷新后重试。',
     emptyTitle: '暂无订单',
     emptyDescription: '当前账号下单后，订单会自动显示在这里。',
     signInTitle: '登录后查看订单',

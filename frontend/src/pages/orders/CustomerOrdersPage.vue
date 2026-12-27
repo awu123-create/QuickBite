@@ -9,6 +9,10 @@ function openOrder(orderId: number): void {
   void router.push(`/orders/${orderId}`)
 }
 
+function openPayment(orderId: number): void {
+  void router.push(`/pay/${orderId}`)
+}
+
 function openSignIn(): void {
   void router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
@@ -16,6 +20,6 @@ function openSignIn(): void {
 
 <template>
   <div class="qb-page">
-    <CustomerOrdersList @open-order="openOrder" @sign-in="openSignIn" />
+    <CustomerOrdersList @open-order="openOrder" @open-payment="openPayment" @sign-in="openSignIn" />
   </div>
 </template>

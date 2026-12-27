@@ -100,7 +100,7 @@ describe('application shell and routing', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
-  it('opens customer orders automatically for the signed-in customer', async () => {
+  it('opens store search for the signed-in customer and keeps orders in navigation', async () => {
     const order: CustomerOrderSummary = {
       orderId: 1010,
       storeId: 1,
@@ -148,14 +148,12 @@ describe('application shell and routing', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('View my orders')
+    expect(wrapper.text()).toContain('Find your next meal')
     expect(wrapper.find('input[type="number"]').exists()).toBe(false)
+    expect(wrapper.find('input[name="store-search-city"]').exists()).toBe(true)
 
-    const viewOrdersButton = wrapper
-      .findAll('button')
-      .find((button) => button.text().trim() === 'View my orders')
-    if (!viewOrdersButton) throw new Error('View my orders button was not found')
-    await viewOrdersButton.trigger('click')
+    const ordersLink = wrapper.get('a[href="/orders"]')
+    await ordersLink.trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/orders'))

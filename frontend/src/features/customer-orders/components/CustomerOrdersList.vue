@@ -5,19 +5,33 @@ import { formatDateTime, formatMoney } from '@/shared/format'
 import { locale } from '@/shared/i18n'
 import { QbBadge, QbState } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
-import { ArrowRight, Clock, LoaderCircle, MapPin, RefreshCw, Store } from '@lucide/vue'
-import { computed } from 'vue'
+import {
+  ArrowRight,
+  Clock,
+  CreditCard,
+  LoaderCircle,
+  MapPin,
+  RefreshCw,
+  Store,
+  X,
+} from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { cancelCustomerOrder } from '../api'
 import { customerOrderLabels } from '../labels'
 import { useCustomerOrdersQuery } from '../queries'
 
 const emit = defineEmits<{
   'open-order': [orderId: number]
+  'open-payment': [orderId: number]
   'sign-in': []
 }>()
 
 const labels = computed(() => customerOrderLabels[locale.value])
 const ordersQuery = useCustomerOrdersQuery()
 const orders = computed(() => ordersQuery.data.value ?? [])
+const cancellingOrderId = ref<number | null>(null)
+const confirmCancelOrderId = ref<number | null>(null)
+const actionError = ref('')
 const errorStatus = computed(() => {
   const error = ordersQuery.error.value
   return error instanceof ApiRequestError ? error.status : null
@@ -25,6 +39,39 @@ const errorStatus = computed(() => {
 
 function refreshOrders(): void {
   void ordersQuery.refetch()
+}
+
+function openPayment(orderId: number): void {
+  actionError.value = ''
+  emit('open-payment', orderId)
+}
+
+async function cancelOrder(orderId: number): Promise<void> {
+  if (cancellingOrderId.value !== null) return
+  if (confirmCancelOrderId.value !== orderId) {
+    confirmCancelOrderId.value = orderId
+    actionError.value = ''
+    return
+  }
+  cancellingOrderId.value = orderId
+  actionError.value = ''
+  try {
+    await cancelCustomerOrder(orderId)
+    confirmCancelOrderId.value = null
+    await ordersQuery.refetch()
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 401) {
+      emit('sign-in')
+    } else if (error instanceof ApiRequestError && error.status === 409) {
+      actionError.value = labels.value.actionFailed
+      confirmCancelOrderId.value = null
+      await ordersQuery.refetch()
+    } else {
+      actionError.value = labels.value.actionFailed
+    }
+  } finally {
+    cancellingOrderId.value = null
+  }
 }
 </script>
 
@@ -89,71 +136,121 @@ function refreshOrders(): void {
       <QbState kind="empty" :title="labels.emptyTitle" :description="labels.emptyDescription" />
     </div>
 
-    <div v-else class="qb-customer-orders__list">
-      <article
-        v-for="order in orders"
-        :key="order.orderId"
-        class="qb-card qb-customer-order"
-        :data-order-id="order.orderId"
-      >
-        <header class="qb-customer-order__header">
-          <div>
-            <p class="qb-customer-order__eyebrow">{{ labels.order }}</p>
-            <h2>#{{ order.orderId }}</h2>
-            <p class="qb-customer-order__store">
-              <Store :size="15" aria-hidden="true" />
-              <span>{{ order.storeName }}</span>
-            </p>
-          </div>
-          <QbBadge :tone="orderStatusTone(order.status)">
-            {{ orderStatusLabel(order.status, locale) }}
-          </QbBadge>
-        </header>
+    <template v-else>
+      <p v-if="actionError" class="qb-alert qb-alert--danger" role="alert">{{ actionError }}</p>
+      <div class="qb-customer-orders__list">
+        <article
+          v-for="order in orders"
+          :key="order.orderId"
+          class="qb-card qb-customer-order"
+          :data-order-id="order.orderId"
+        >
+          <header class="qb-customer-order__header">
+            <div>
+              <p class="qb-customer-order__eyebrow">{{ labels.order }}</p>
+              <h2>#{{ order.orderId }}</h2>
+              <p class="qb-customer-order__store">
+                <Store :size="15" aria-hidden="true" />
+                <span>{{ order.storeName }}</span>
+              </p>
+            </div>
+            <QbBadge :tone="orderStatusTone(order.status)">
+              {{ orderStatusLabel(order.status, locale) }}
+            </QbBadge>
+          </header>
 
-        <dl class="qb-customer-order__meta">
-          <div>
-            <dt>{{ labels.total }}</dt>
-            <dd class="qb-customer-order__amount">
-              {{ formatMoney(order.totalAmount, locale) }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ labels.itemCount }}</dt>
-            <dd>{{ order.itemCount }}</dd>
-          </div>
-          <div class="qb-customer-order__meta-wide">
-            <dt>{{ labels.deliveryAddress }}</dt>
-            <dd>
-              <MapPin :size="14" aria-hidden="true" />
-              <span>{{ order.deliveryAddress }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ labels.placedAt }}</dt>
-            <dd>
-              <Clock :size="14" aria-hidden="true" />
-              <span>{{ formatDateTime(order.createdAt, locale) }}</span>
-            </dd>
-          </div>
-          <div v-if="order.paidAt">
-            <dt>{{ labels.paidAt }}</dt>
-            <dd>{{ formatDateTime(order.paidAt, locale) }}</dd>
-          </div>
-        </dl>
+          <dl class="qb-customer-order__meta">
+            <div>
+              <dt>{{ labels.total }}</dt>
+              <dd class="qb-customer-order__amount">
+                {{ formatMoney(order.totalAmount, locale) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ labels.itemCount }}</dt>
+              <dd>{{ order.itemCount }}</dd>
+            </div>
+            <div class="qb-customer-order__meta-wide">
+              <dt>{{ labels.deliveryAddress }}</dt>
+              <dd>
+                <MapPin :size="14" aria-hidden="true" />
+                <span>{{ order.deliveryAddress }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ labels.placedAt }}</dt>
+              <dd>
+                <Clock :size="14" aria-hidden="true" />
+                <span>{{ formatDateTime(order.createdAt, locale) }}</span>
+              </dd>
+            </div>
+            <div v-if="order.paidAt">
+              <dt>{{ labels.paidAt }}</dt>
+              <dd>{{ formatDateTime(order.paidAt, locale) }}</dd>
+            </div>
+          </dl>
 
-        <footer class="qb-customer-order__footer">
-          <Button
-            type="button"
-            class="qb-button qb-button--primary"
-            data-variant="solid"
-            @click="emit('open-order', order.orderId)"
+          <footer
+            class="qb-customer-order__footer"
+            :class="{ 'qb-customer-order__footer--pending': order.status === 'PENDING_PAYMENT' }"
           >
-            <span>{{ labels.openOrder }}</span>
-            <ArrowRight :size="16" aria-hidden="true" />
-          </Button>
-        </footer>
-      </article>
-    </div>
+            <template v-if="order.status === 'PENDING_PAYMENT'">
+              <Button
+                type="button"
+                class="qb-button qb-customer-order__cancel"
+                :disabled="cancellingOrderId !== null"
+                @click="cancelOrder(order.orderId)"
+              >
+                <LoaderCircle
+                  v-if="cancellingOrderId === order.orderId"
+                  :size="15"
+                  class="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                <X v-else :size="15" aria-hidden="true" />
+                <span>
+                  {{
+                    cancellingOrderId === order.orderId
+                      ? labels.cancelling
+                      : confirmCancelOrderId === order.orderId
+                        ? labels.confirmCancel
+                        : labels.cancelOrder
+                  }}
+                </span>
+              </Button>
+              <Button
+                v-if="confirmCancelOrderId === order.orderId"
+                type="button"
+                class="qb-button"
+                :disabled="cancellingOrderId !== null"
+                @click="confirmCancelOrderId = null"
+              >
+                {{ labels.keepOrder }}
+              </Button>
+              <Button
+                type="button"
+                class="qb-button qb-button--primary"
+                data-variant="solid"
+                @click="openPayment(order.orderId)"
+              >
+                <CreditCard :size="16" aria-hidden="true" />
+                <span>{{ labels.payNow }}</span>
+              </Button>
+            </template>
+            <Button
+              type="button"
+              class="qb-button"
+              :class="{ 'qb-button--primary': order.status !== 'PENDING_PAYMENT' }"
+              :data-variant="order.status !== 'PENDING_PAYMENT' ? 'solid' : undefined"
+              @click="emit('open-order', order.orderId)"
+            >
+              <span>{{ labels.openOrder }}</span>
+              <ArrowRight :size="16" aria-hidden="true" />
+            </Button>
+          </footer>
+        </article>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -276,8 +373,14 @@ function refreshOrders(): void {
 
 .qb-customer-order__footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: auto;
+}
+
+.qb-customer-order__cancel {
+  color: #8a3025;
 }
 
 @media (max-width: 639px) {
@@ -285,8 +388,12 @@ function refreshOrders(): void {
     width: 100%;
   }
 
-  .qb-customer-order__footer .qb-button {
+  .qb-customer-order__footer:not(.qb-customer-order__footer--pending) .qb-button {
     width: 100%;
+  }
+
+  .qb-customer-order__footer--pending .qb-button {
+    flex: 1 1 9rem;
   }
 }
 </style>
