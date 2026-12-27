@@ -4,21 +4,17 @@ import { orderStatusLabel } from '@/shared/domain/orderStatus'
 import { formatDateTime } from '@/shared/format'
 import { locale } from '@/shared/i18n'
 import { QbBadge } from '@/shared/ui'
-import { MapPin, Navigation, Package, Store } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import {
-  createBoundingBox,
-  geocodeAddress,
-  interpolatePoint,
-  openStreetMapEmbedUrl,
-  pointPositionInBox,
-  type GeoPoint,
-} from '../geocoding'
+import { MapPin, Navigation } from '@lucide/vue'
+import L, { type LayerGroup, type Map as LeafletMap } from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { createBoundingBox, geocodeAddress, interpolatePoint, type GeoPoint } from '../geocoding'
 import { trackingLabels } from '../labels'
 
 const props = defineProps<{ snapshot: TrackingSnapshot }>()
 
 const labels = computed(() => trackingLabels[locale.value])
+const mapElement = ref<HTMLDivElement | null>(null)
 const storePoint = ref<GeoPoint | null>(null)
 const deliveryPoint = ref<GeoPoint | null>(null)
 const locating = ref(false)
@@ -27,6 +23,8 @@ const now = ref(Date.now())
 
 let geocodeController: AbortController | null = null
 let clock: ReturnType<typeof setInterval> | null = null
+let map: LeafletMap | null = null
+let routeLayers: LayerGroup | null = null
 
 const box = computed(() => {
   const points = [storePoint.value, deliveryPoint.value].filter(
@@ -34,15 +32,6 @@ const box = computed(() => {
   )
   return createBoundingBox(points)
 })
-
-const embedUrl = computed(() => (box.value ? openStreetMapEmbedUrl(box.value) : null))
-
-const storePosition = computed(() =>
-  storePoint.value && box.value ? pointPositionInBox(storePoint.value, box.value) : null,
-)
-const deliveryPosition = computed(() =>
-  deliveryPoint.value && box.value ? pointPositionInBox(deliveryPoint.value, box.value) : null,
-)
 
 const courierPoint = computed<GeoPoint | null>(() => {
   const store = storePoint.value
@@ -62,9 +51,96 @@ const courierPoint = computed<GeoPoint | null>(() => {
   return interpolatePoint(store, delivery, progress)
 })
 
-const courierPosition = computed(() =>
-  courierPoint.value && box.value ? pointPositionInBox(courierPoint.value, box.value) : null,
-)
+function addPoint(point: GeoPoint, color: string, label: string, radius: number): void {
+  if (!routeLayers) return
+  const marker = L.circleMarker([point.latitude, point.longitude], {
+    radius,
+    color: '#ffffff',
+    weight: 2,
+    fillColor: color,
+    fillOpacity: 1,
+  })
+    .addTo(routeLayers)
+    .bindTooltip(label, {
+      direction: 'top',
+      offset: [0, -8],
+      opacity: 0.95,
+    })
+  const element = marker.getElement()
+  element?.setAttribute('role', 'img')
+  element?.setAttribute('aria-label', label)
+}
+
+function syncMapLayers(): void {
+  if (!routeLayers) return
+  routeLayers.clearLayers()
+
+  const store = storePoint.value
+  const delivery = deliveryPoint.value
+  if (store && delivery) {
+    L.polyline(
+      [
+        [store.latitude, store.longitude],
+        [delivery.latitude, delivery.longitude],
+      ],
+      {
+        color: '#1f7a5c',
+        weight: 4,
+        opacity: 0.82,
+        dashArray: '8 8',
+        interactive: false,
+      },
+    ).addTo(routeLayers)
+  }
+
+  if (store) {
+    addPoint(store, '#1f7a5c', labels.value.storeLocation, 8)
+  }
+  if (delivery) {
+    addPoint(delivery, '#b94b3c', labels.value.deliveryLocation, 8)
+  }
+  if (courierPoint.value && props.snapshot.assignedAt) {
+    addPoint(courierPoint.value, '#245a7a', labels.value.courierRoutePosition, 7)
+  }
+}
+
+function fitMapToRoute(): void {
+  const bounds = box.value
+  if (!map || !bounds) return
+  map.fitBounds(
+    [
+      [bounds.south, bounds.west],
+      [bounds.north, bounds.east],
+    ],
+    {
+      padding: [36, 36],
+      maxZoom: 15,
+      animate: false,
+    },
+  )
+}
+
+function initializeMap(): void {
+  if (!mapElement.value || map) return
+  map = L.map(mapElement.value, {
+    center: [31.2304, 121.4737],
+    zoom: 11,
+    minZoom: 3,
+    maxZoom: 19,
+    scrollWheelZoom: false,
+    zoomControl: true,
+    attributionControl: true,
+  })
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    subdomains: 'abc',
+    maxZoom: 19,
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map)
+  routeLayers = L.layerGroup().addTo(map)
+  syncMapLayers()
+  fitMapToRoute()
+}
 
 async function locateAddresses(): Promise<void> {
   geocodeController?.abort()
@@ -111,13 +187,21 @@ watch(
   { immediate: true },
 )
 
+watch([storePoint, deliveryPoint, courierPoint, locale], syncMapLayers)
+watch(box, fitMapToRoute, { flush: 'post' })
+
 clock = setInterval(() => {
   now.value = Date.now()
 }, 30_000)
 
+onMounted(initializeMap)
+
 onBeforeUnmount(() => {
   geocodeController?.abort()
   if (clock) clearInterval(clock)
+  routeLayers = null
+  map?.remove()
+  map = null
 })
 </script>
 
@@ -135,54 +219,24 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="qb-map">
-      <iframe
-        v-if="embedUrl"
-        class="qb-map__frame"
-        :src="embedUrl"
-        :title="labels.mapTitle"
-        loading="lazy"
-        referrerpolicy="no-referrer"
-      />
+      <div ref="mapElement" class="qb-map__canvas" role="region" :aria-label="labels.mapTitle" />
 
       <div v-if="locating" class="qb-map__fallback" role="status" aria-live="polite">
         <MapPin :size="22" aria-hidden="true" />
         <span>{{ labels.mapLoading }}</span>
       </div>
 
-      <div v-else-if="!embedUrl" class="qb-map__fallback">
+      <div
+        v-else-if="!storePoint || !deliveryPoint"
+        class="qb-map__fallback qb-map__fallback--notice"
+      >
         <MapPin :size="22" aria-hidden="true" />
         <span>{{ labels.mapFallback }}</span>
       </div>
-
-      <template v-if="embedUrl && storePosition">
-        <span
-          class="qb-map-marker qb-map-marker--store"
-          :style="{ left: `${storePosition.left}%`, top: `${storePosition.top}%` }"
-          :aria-label="labels.storeLocation"
-        >
-          <Store :size="15" aria-hidden="true" />
-        </span>
-        <span
-          v-if="deliveryPosition"
-          class="qb-map-marker qb-map-marker--destination"
-          :style="{ left: `${deliveryPosition.left}%`, top: `${deliveryPosition.top}%` }"
-          :aria-label="labels.deliveryLocation"
-        >
-          <MapPin :size="15" aria-hidden="true" />
-        </span>
-        <span
-          v-if="courierPosition && snapshot.assignedAt"
-          class="qb-map-marker qb-map-marker--courier"
-          :style="{ left: `${courierPosition.left}%`, top: `${courierPosition.top}%` }"
-          :aria-label="labels.courierRoutePosition"
-        >
-          <Package :size="14" aria-hidden="true" />
-        </span>
-      </template>
     </div>
 
-    <p v-if="geocodingFailed && embedUrl" class="qb-note">{{ labels.mapFallback }}</p>
-    <p v-if="snapshot.status === 'DELIVERING' && courierPosition" class="qb-note">
+    <p v-if="geocodingFailed" class="qb-note">{{ labels.mapFallback }}</p>
+    <p v-if="snapshot.status === 'DELIVERING' && courierPoint" class="qb-note">
       {{ labels.mapApproximate }}
     </p>
 
@@ -244,59 +298,53 @@ onBeforeUnmount(() => {
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   background: #e8eee9;
+  isolation: isolate;
 }
 
-.qb-map__frame {
-  display: block;
+.qb-map__canvas {
   width: 100%;
-  height: 100%;
+  height: 22rem;
   min-height: 18rem;
-  border: 0;
+  background: #e8eee9;
+  font-family: inherit;
+}
+
+.qb-map :deep(.leaflet-tile-pane) {
   filter: saturate(0.82) contrast(0.96);
 }
 
+.qb-map :deep(.leaflet-control-attribution) {
+  font-size: 0.62rem;
+}
+
 .qb-map__fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
-  min-height: 18rem;
   padding: 1.5rem;
+  background: rgb(232 238 233 / 92%);
   color: #52675c;
   font-size: 0.85rem;
   line-height: 1.6;
   text-align: center;
 }
 
-.qb-map-marker {
-  position: absolute;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  color: #ffffff;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 2px 10px rgb(20 33 28 / 28%);
-  transition:
-    left 0.6s ease,
-    top 0.6s ease;
-}
-
-.qb-map-marker--store {
-  background: #1f7a5c;
-}
-
-.qb-map-marker--destination {
-  background: #b94b3c;
-}
-
-.qb-map-marker--courier {
-  z-index: 3;
-  background: #245a7a;
-  animation: qb-courier-pulse 1.8s ease-in-out infinite;
+.qb-map__fallback--notice {
+  inset: auto 0.55rem 1.9rem;
+  z-index: 800;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: rgb(251 252 250 / 94%);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-align: left;
 }
 
 .qb-map-route,
@@ -337,20 +385,6 @@ onBeforeUnmount(() => {
 
 .qb-map-route dd span {
   color: #52675c;
-}
-
-@keyframes qb-courier-pulse {
-  50% {
-    box-shadow: 0 0 0 0.45rem rgb(36 90 122 / 18%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .qb-map-marker,
-  .qb-map-marker--courier {
-    transition: none;
-    animation: none;
-  }
 }
 
 @media (max-width: 639px) {

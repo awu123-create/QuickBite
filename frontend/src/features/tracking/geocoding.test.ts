@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createBoundingBox,
-  interpolatePoint,
-  openStreetMapEmbedUrl,
-  pointPositionInBox,
-} from './geocoding'
+import { createBoundingBox, interpolatePoint, pointPositionInBox } from './geocoding'
 
 describe('tracking map geometry', () => {
   it('creates a padded bounding box and maps points into percentages', () => {
@@ -21,7 +16,6 @@ describe('tracking map geometry', () => {
     expect(position.left).toBeLessThan(100)
     expect(position.top).toBeGreaterThan(0)
     expect(position.top).toBeLessThan(100)
-    expect(openStreetMapEmbedUrl(box)).toContain('openstreetmap.org/export/embed.html')
   })
 
   it('interpolates a courier position and clamps progress', () => {

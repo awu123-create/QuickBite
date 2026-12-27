@@ -74,11 +74,6 @@ export function createBoundingBox(points: readonly GeoPoint[]): GeoBoundingBox |
   }
 }
 
-export function openStreetMapEmbedUrl(box: GeoBoundingBox): string {
-  const bbox = [box.west, box.south, box.east, box.north].map((value) => value.toFixed(6)).join(',')
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik`
-}
-
 export function pointPositionInBox(
   point: GeoPoint,
   box: GeoBoundingBox,
