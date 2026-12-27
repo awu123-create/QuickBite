@@ -21,8 +21,6 @@ export interface TrackingLabels {
   mapTitle: string
   storeLocation: string
   deliveryLocation: string
-  mapLoading: string
-  mapFallback: string
   mapApproximate: string
   courierRoutePosition: string
   assignedAt: string
@@ -38,7 +36,7 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
   en: {
     title: 'Order tracking',
     order: 'Order',
-    subtitle: 'Follow preparation, pickup, delivery and the route to your address.',
+    subtitle: 'Follow preparation, pickup, delivery and the simulated route to your address.',
     live: 'Tracking live',
     connecting: 'Connecting tracking',
     reconnecting: 'Reconnecting tracking',
@@ -53,12 +51,10 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
     signIn: 'Sign in',
     retry: 'Try again',
     progress: 'Fulfillment progress',
-    mapTitle: 'Pickup and delivery route',
+    mapTitle: 'Simulated delivery route',
     storeLocation: 'Pickup location',
     deliveryLocation: 'Delivery address',
-    mapLoading: 'Locating the pickup and delivery addresses...',
-    mapFallback: 'The map could not locate these addresses. The route summary remains available.',
-    mapApproximate: 'Courier marker is an estimate between pickup and delivery.',
+    mapApproximate: 'The courier marker is simulated from the pickup time and is not live GPS.',
     courierRoutePosition: 'Courier position estimate',
     assignedAt: 'Courier assigned',
     pickedUpAt: 'Picked up',
@@ -71,7 +67,7 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
   zh: {
     title: '订单追踪',
     order: '订单',
-    subtitle: '查看备餐、取餐、配送进度，以及通往收货地址的路线。',
+    subtitle: '查看备餐、取餐、配送进度，以及通往收货地址的模拟路线。',
     live: '追踪实时连接',
     connecting: '正在连接追踪',
     reconnecting: '追踪重连中',
@@ -86,12 +82,10 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
     signIn: '去登录',
     retry: '重试',
     progress: '履约进度',
-    mapTitle: '取餐与配送路线',
+    mapTitle: '模拟配送路线',
     storeLocation: '取餐位置',
     deliveryLocation: '收货地址',
-    mapLoading: '正在定位取餐点与收货地址...',
-    mapFallback: '地图暂时无法定位这些地址，仍可查看路线摘要。',
-    mapApproximate: '骑手标记为取餐点与收货点之间的估算位置。',
+    mapApproximate: '骑手标记根据取餐时间模拟，不代表实时 GPS 定位。',
     courierRoutePosition: '骑手估算位置',
     assignedAt: '骑手已接单',
     pickedUpAt: '已取餐',
