@@ -17,7 +17,14 @@ export interface ReviewLabels {
   unavailable: string
   failed: string
   signedInRequired: string
-  photoNotice: string
+  photos: string
+  addPhotos: string
+  uploadingPhotos: string
+  photoLimit: string
+  photoInvalidType: string
+  photoTooLarge: string
+  photoUploadFailed: string
+  removePhoto: string
 }
 
 export const reviewLabels: Record<Locale, ReviewLabels> = {
@@ -38,8 +45,14 @@ export const reviewLabels: Record<Locale, ReviewLabels> = {
     unavailable: 'Reviews can be submitted after the order is delivered.',
     failed: 'The review could not be submitted. Try again.',
     signedInRequired: 'Sign in as the order customer to submit a review.',
-    photoNotice:
-      'Photo upload is not connected in this build; the review will be saved without images.',
+    photos: 'Photos',
+    addPhotos: 'Add photos',
+    uploadingPhotos: 'Uploading photos...',
+    photoLimit: 'You can attach up to 6 photos to a review.',
+    photoInvalidType: 'Only JPEG, PNG, and WebP photos are allowed.',
+    photoTooLarge: 'Each photo must be at most 5 MB.',
+    photoUploadFailed: 'The photos could not be uploaded. Try again.',
+    removePhoto: 'Remove photo',
   },
   zh: {
     title: '评价本单',
@@ -58,6 +71,13 @@ export const reviewLabels: Record<Locale, ReviewLabels> = {
     unavailable: '订单送达后才可以提交评价。',
     failed: '评价提交失败，请重试。',
     signedInRequired: '请使用订单所属顾客账号登录后评价。',
-    photoNotice: '当前构建尚未接入图片上传，评价将按无图提交。',
+    photos: '晒图',
+    addPhotos: '添加图片',
+    uploadingPhotos: '正在上传图片...',
+    photoLimit: '每条评价最多上传 6 张图片。',
+    photoInvalidType: '仅支持 JPEG、PNG 和 WebP 图片。',
+    photoTooLarge: '每张图片不能超过 5 MB。',
+    photoUploadFailed: '图片上传失败，请重试。',
+    removePhoto: '移除图片',
   },
 }
