@@ -26,11 +26,18 @@ export function useCurrentUserQuery() {
   })
 }
 
+async function clearSessionQueries(queryClient: QueryClient): Promise<void> {
+  const isBusinessQuery = (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'auth'
+  await queryClient.cancelQueries({ predicate: isBusinessQuery })
+  queryClient.removeQueries({ predicate: isBusinessQuery })
+}
+
 export async function signInWithPassword(
   queryClient: QueryClient,
   request: LoginRequest,
 ): Promise<AuthUser> {
   const user = await loginAccount(request)
+  await clearSessionQueries(queryClient)
   queryClient.setQueryData(authQueryKeys.current, user)
   return user
 }
@@ -40,6 +47,7 @@ export async function registerAccountAndSignIn(
   request: RegisterRequest,
 ): Promise<AuthUser> {
   const user = await registerAccountRequest(request)
+  await clearSessionQueries(queryClient)
   queryClient.setQueryData(authQueryKeys.current, user)
   return user
 }
@@ -48,6 +56,7 @@ export async function signOutCurrentUser(queryClient: QueryClient): Promise<void
   try {
     await logoutAccount()
   } finally {
+    await clearSessionQueries(queryClient)
     queryClient.setQueryData(authQueryKeys.current, null)
   }
 }

@@ -1,7 +1,7 @@
 import App from '@/app/App.vue'
 import { createAppQueryClient } from '@/app/query-client'
 import { createAppRouter } from '@/app/router'
-import type { CustomerOrderSummary } from '@/shared/api/generated/models'
+import type { AuthUser, CustomerOrderSummary } from '@/shared/api/generated/models'
 import { setLocale } from '@/shared/i18n'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -161,5 +161,89 @@ describe('application shell and routing', () => {
       expect(wrapper.text()).toContain('#1010')
       expect(wrapper.text()).toContain('QuickBite Central Kitchen')
     })
+  })
+
+  it.each<[AuthUser, string]>([
+    [
+      {
+        userId: 2,
+        email: 'merchant@quickbite.test',
+        fullName: 'Casey Lin',
+        phone: '13800001002',
+        role: 'MERCHANT',
+      },
+      'Merchant',
+    ],
+    [
+      {
+        userId: 3,
+        email: 'courier@quickbite.test',
+        fullName: 'Drew Chen',
+        phone: '13800001003',
+        role: 'COURIER',
+      },
+      'Courier',
+    ],
+  ])('renders the signed-in role badge for %s', async (user, roleLabel) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return jsonResponse({ code: 0, message: 'ok', data: user })
+        }
+        return jsonResponse({ code: 0, message: 'ok', data: null })
+      }),
+    )
+
+    const router = createAppRouter(createMemoryHistory())
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router, [VueQueryPlugin, { queryClient: createAppQueryClient() }]],
+      },
+    })
+    await flushPromises()
+
+    const account = wrapper.get('.qb-shell-user__copy')
+    expect(account.text()).toContain(user.fullName)
+    expect(account.text()).toContain(roleLabel)
+  })
+
+  it('shows both order and menu workspaces to a signed-in merchant', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return jsonResponse({
+            code: 0,
+            message: 'ok',
+            data: {
+              userId: 2,
+              email: 'merchant@quickbite.test',
+              fullName: 'Casey Lin',
+              phone: '13800001002',
+              role: 'MERCHANT',
+            },
+          })
+        }
+        return jsonResponse({ code: 0, message: 'ok', data: null })
+      }),
+    )
+
+    const router = createAppRouter(createMemoryHistory())
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router, [VueQueryPlugin, { queryClient: createAppQueryClient() }]],
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('a[href="/merchant/orders"]').text()).toContain('Merchant orders')
+    expect(wrapper.get('a[href="/merchant/menu"]').text()).toContain('Merchant menu')
   })
 })
