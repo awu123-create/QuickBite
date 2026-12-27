@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { UserRole, useCurrentUserQuery } from '@/features/auth'
+import { StoreSearchPanel } from '@/features/ordering'
 import { locale } from '@/shared/i18n'
 import { QbBadge } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { ArrowRight, ClipboardList, LogIn, MapPinned, Store, Truck } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowRight, LogIn, Store, Truck } from '@lucide/vue'
 
 interface HomeLabels {
   eyebrow: string
@@ -15,9 +16,6 @@ interface HomeLabels {
   signInTitle: string
   signInDescription: string
   signIn: string
-  customerTitle: string
-  customerDescription: string
-  openOrders: string
   merchantTitle: string
   merchantDescription: string
   openMerchant: string
@@ -38,9 +36,6 @@ const labels: Record<'en' | 'zh', HomeLabels> = {
     signInTitle: 'Sign in to continue',
     signInDescription: 'Use a customer, merchant or courier account to open its workbench.',
     signIn: 'Sign in',
-    customerTitle: 'My orders',
-    customerDescription: 'Browse orders placed with this account and open one for live tracking.',
-    openOrders: 'View my orders',
     merchantTitle: 'Merchant order workbench',
     merchantDescription: 'Accept paid orders, prepare food and mark them ready for pickup.',
     openMerchant: 'Open merchant workbench',
@@ -59,9 +54,6 @@ const labels: Record<'en' | 'zh', HomeLabels> = {
     signInTitle: '登录后继续',
     signInDescription: '使用顾客、商家或骑手账号进入对应工作台。',
     signIn: '去登录',
-    customerTitle: '我的订单',
-    customerDescription: '查看当前账号下的全部订单，并打开订单查看实时履约进度。',
-    openOrders: '查看我的订单',
     merchantTitle: '商家订单工作台',
     merchantDescription: '接单备餐、标记出餐，并查看门店实时订单。',
     openMerchant: '打开商家工作台',
@@ -75,6 +67,7 @@ const labels: Record<'en' | 'zh', HomeLabels> = {
 }
 
 const router = useRouter()
+const route = useRoute()
 const userQuery = useCurrentUserQuery()
 
 const text = computed(() => labels[locale.value])
@@ -85,6 +78,14 @@ const roleLabel = computed(() => {
   if (user.value.role === UserRole.COURIER) return text.value.roleCourier
   return text.value.roleCustomer
 })
+const city = computed(() => queryText(route.query.city, 60))
+const keyword = computed(() => queryText(route.query.keyword, 80))
+
+function queryText(value: unknown, maxLength: number): string {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (typeof raw !== 'string') return ''
+  return raw.trim().slice(0, maxLength)
+}
 
 function openSignIn(): void {
   void router.push('/login')
@@ -98,13 +99,39 @@ function openCourierWorkspace(): void {
   void router.push('/courier')
 }
 
-function openOrders(): void {
-  void router.push('/orders')
+function searchStores(nextCity: string, nextKeyword: string): void {
+  void router.replace({
+    query: {
+      ...route.query,
+      city: nextCity || undefined,
+      keyword: nextKeyword || undefined,
+    },
+  })
+}
+
+function clearStoreSearch(): void {
+  const query = { ...route.query }
+  delete query.city
+  delete query.keyword
+  void router.replace({ query })
+}
+
+function openStore(storeId: number): void {
+  void router.push(`/stores/${storeId}`)
 }
 </script>
 
 <template>
-  <section class="qb-page qb-home">
+  <StoreSearchPanel
+    v-if="user?.role === 'CUSTOMER'"
+    :city="city"
+    :keyword="keyword"
+    @search="searchStores"
+    @clear="clearStoreSearch"
+    @open-store="openStore"
+  />
+
+  <section v-else class="qb-page qb-home">
     <header class="qb-page-heading">
       <div>
         <p class="qb-eyebrow">{{ text.eyebrow }}</p>
@@ -143,23 +170,6 @@ function openOrders(): void {
     </div>
 
     <div v-else class="qb-home-grid">
-      <article v-if="user.role === 'CUSTOMER'" class="qb-card qb-home-card">
-        <span class="qb-home-card__icon"><MapPinned :size="21" aria-hidden="true" /></span>
-        <div>
-          <h2>{{ text.customerTitle }}</h2>
-          <p>{{ text.customerDescription }}</p>
-        </div>
-        <Button
-          type="button"
-          class="qb-button qb-button--primary"
-          data-variant="solid"
-          @click="openOrders"
-        >
-          <ClipboardList :size="16" aria-hidden="true" />
-          <span>{{ text.openOrders }}</span>
-        </Button>
-      </article>
-
       <article v-if="user.role === 'MERCHANT'" class="qb-card qb-home-card">
         <span class="qb-home-card__icon"><Store :size="21" aria-hidden="true" /></span>
         <div>
