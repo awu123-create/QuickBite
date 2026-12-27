@@ -6,16 +6,17 @@ import type {
   CustomerOrderDetail,
   PayOrderRequest,
 } from '@/shared/api/generated/models'
-import type { QueryClient } from '@tanstack/vue-query'
 import {
-  removeAddress,
-  removeCartItem,
-  saveAddress,
-  saveAddressUpdate,
-  saveCartItem,
-  submitOrder,
-  submitPayment,
-} from './api'
+  createCustomerAddress,
+  deleteCustomerAddress,
+  updateCustomerAddress,
+} from '@/shared/api/generated/endpoints/customer-addresses/customer-addresses'
+import { deleteCartItem, setCartItemQuantity } from '@/shared/api/generated/endpoints/cart/cart'
+import {
+  createOrder,
+  payOrder,
+} from '@/shared/api/generated/endpoints/customer-orders/customer-orders'
+import type { QueryClient } from '@tanstack/vue-query'
 import { orderingQueryKeys } from './queries'
 
 export async function saveCartItemCommand(
@@ -23,7 +24,7 @@ export async function saveCartItemCommand(
   itemId: number,
   quantity: number,
 ): Promise<Cart> {
-  const cart = await saveCartItem(itemId, quantity)
+  const cart = (await setCartItemQuantity(itemId, { quantity })).data
   queryClient.setQueryData(orderingQueryKeys.cart(cart.storeId), cart)
   return cart
 }
@@ -32,7 +33,7 @@ export async function removeCartItemCommand(
   queryClient: QueryClient,
   itemId: number,
 ): Promise<Cart> {
-  const cart = await removeCartItem(itemId)
+  const cart = (await deleteCartItem(itemId)).data
   queryClient.setQueryData(orderingQueryKeys.cart(cart.storeId), cart)
   return cart
 }
@@ -41,7 +42,7 @@ export async function createAddressCommand(
   queryClient: QueryClient,
   request: CustomerAddressCreateRequest,
 ): Promise<CustomerAddress> {
-  const address = await saveAddress(request)
+  const address = (await createCustomerAddress(request)).data
   await queryClient.invalidateQueries({ queryKey: orderingQueryKeys.addresses })
   return address
 }
@@ -50,7 +51,7 @@ export async function setDefaultAddressCommand(
   queryClient: QueryClient,
   addressId: number,
 ): Promise<CustomerAddress> {
-  const address = await saveAddressUpdate(addressId, { isDefault: true })
+  const address = (await updateCustomerAddress(addressId, { isDefault: true })).data
   await queryClient.invalidateQueries({ queryKey: orderingQueryKeys.addresses })
   return address
 }
@@ -59,7 +60,7 @@ export async function deleteAddressCommand(
   queryClient: QueryClient,
   addressId: number,
 ): Promise<CustomerAddress[]> {
-  const addresses = await removeAddress(addressId)
+  const addresses = (await deleteCustomerAddress(addressId)).data
   queryClient.setQueryData(orderingQueryKeys.addresses, addresses)
   return addresses
 }
@@ -68,7 +69,7 @@ export async function createOrderCommand(
   queryClient: QueryClient,
   request: CreateOrderRequest,
 ): Promise<CustomerOrderDetail> {
-  const order = await submitOrder(request)
+  const order = (await createOrder(request)).data
   queryClient.setQueryData(orderingQueryKeys.order(order.orderId), order)
   await queryClient.invalidateQueries({ queryKey: orderingQueryKeys.cart(request.storeId) })
   return order
@@ -79,7 +80,7 @@ export async function payOrderCommand(
   orderId: number,
   request: PayOrderRequest,
 ): Promise<CustomerOrderDetail> {
-  const order = await submitPayment(orderId, request)
+  const order = (await payOrder(orderId, request)).data
   queryClient.setQueryData(orderingQueryKeys.order(orderId), order)
   return order
 }

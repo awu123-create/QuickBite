@@ -1,7 +1,7 @@
 import type { StoreMenu } from '@/shared/api/generated/models'
+import { getMerchantMenu } from '@/shared/api/generated/endpoints/merchant-menu/merchant-menu'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
-import { fetchMerchantMenu } from './api'
 
 export const merchantMenuKeys = {
   all: ['merchant-menu'] as const,
@@ -11,9 +11,9 @@ export const merchantMenuKeys = {
 export function useMerchantMenuQuery(storeId: Ref<number | null>) {
   return useQuery<StoreMenu>({
     queryKey: computed(() => merchantMenuKeys.store(storeId.value ?? 0)),
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (storeId.value === null) return Promise.reject(new Error('Invalid store ID'))
-      return fetchMerchantMenu(storeId.value, signal)
+      return (await getMerchantMenu(storeId.value, { signal })).data
     },
     enabled: computed(() => storeId.value !== null),
     staleTime: 15_000,

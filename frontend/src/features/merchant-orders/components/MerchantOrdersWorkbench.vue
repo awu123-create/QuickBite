@@ -10,10 +10,8 @@ import {
   type SnapshotSseController,
   type SseConnectionStatus,
 } from '@/shared/realtime'
-import { QbBadge, QbState } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState, QbStoreToolbar } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
-import { Field, FieldLabel } from '@ui-sdk/vue/field'
-import { Input } from '@ui-sdk/vue/input'
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
@@ -23,14 +21,11 @@ import {
   LoaderCircle,
   MapPin,
   PackageCheck,
-  RefreshCw,
-  Store,
   Wifi,
   WifiOff,
 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { acceptMerchantOrderCommand, readyMerchantOrderCommand } from '../commands'
-import { merchantOrdersEventUrl } from '../api'
 import { merchantOrderLabels } from '../labels'
 import { refreshMerchantOrdersSnapshot, useMerchantOrdersQuery } from '../queries'
 
@@ -50,8 +45,6 @@ const emit = defineEmits<{
 
 const labels = computed(() => merchantOrderLabels[locale.value])
 const queryClient = useQueryClient()
-const storeInput = ref(props.storeId?.toString() ?? '')
-const storeInputError = ref('')
 const actionError = ref('')
 const busyAction = ref<string | null>(null)
 
@@ -108,7 +101,7 @@ const showBlockingLoading = computed(
 function startRealtime(storeId: number): void {
   controller.value?.stop()
   const next = createSnapshotSse({
-    url: merchantOrdersEventUrl(storeId),
+    url: `/api/merchant/stores/${storeId}/orders/event`,
     events: ['order-status'],
     debounceMs: 150,
     snapshot: async ({ signal }) => {
@@ -127,7 +120,6 @@ function stopRealtime(): void {
 watch(
   () => props.storeId,
   (storeId) => {
-    storeInput.value = storeId?.toString() ?? ''
     actionError.value = ''
     stopRealtime()
     if (storeId !== null) startRealtime(storeId)
@@ -136,16 +128,6 @@ watch(
 )
 
 onBeforeUnmount(stopRealtime)
-
-function openStore(): void {
-  const parsed = Number(storeInput.value)
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    storeInputError.value = labels.value.storeInvalid
-    return
-  }
-  storeInputError.value = ''
-  emit('update:storeId', parsed)
-}
 
 function handleFilterChange(next: string | null): void {
   if (next === 'ALL') {
@@ -221,42 +203,18 @@ function isBusy(orderId: number, action: OrderAction): boolean {
       </div>
     </header>
 
-    <section class="qb-toolbar qb-card" :aria-label="labels.storeId">
-      <form class="qb-toolbar__form" @submit.prevent="openStore">
-        <Field name="merchant-store-id" :invalid="storeInputError ? true : undefined">
-          <FieldLabel>{{ labels.storeId }}</FieldLabel>
-          <div class="qb-toolbar__control">
-            <Input
-              v-model:value="storeInput"
-              type="number"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              :placeholder="labels.storeIdPlaceholder"
-            />
-            <Button type="submit" class="qb-button qb-button--primary" data-variant="solid">
-              <Store :size="16" aria-hidden="true" />
-              <span>{{ labels.applyStore }}</span>
-            </Button>
-          </div>
-          <p v-if="storeInputError" class="qb-field-error" role="alert">{{ storeInputError }}</p>
-        </Field>
-      </form>
-
-      <Button
-        type="button"
-        class="qb-button qb-toolbar__refresh"
-        :disabled="storeId === null || ordersQuery.isFetching.value"
-        @click="retryLoad"
-      >
-        <RefreshCw
-          :size="16"
-          :class="ordersQuery.isFetching.value ? 'animate-spin motion-reduce:animate-none' : ''"
-          aria-hidden="true"
-        />
-        <span>{{ labels.refresh }}</span>
-      </Button>
-    </section>
+    <QbStoreToolbar
+      :store-id="storeId"
+      input-name="merchant-store-id"
+      :label="labels.storeId"
+      :placeholder="labels.storeIdPlaceholder"
+      :apply-label="labels.applyStore"
+      :invalid-message="labels.storeInvalid"
+      :refresh-label="labels.refresh"
+      :refreshing="ordersQuery.isFetching.value"
+      @open-store="emit('update:storeId', $event)"
+      @refresh="retryLoad"
+    />
 
     <QbState
       v-if="storeId === null"
@@ -296,19 +254,7 @@ function isBusy(orderId: number, action: OrderAction): boolean {
         />
       </div>
 
-      <div
-        v-else-if="showBlockingLoading"
-        class="qb-card qb-loading-panel"
-        role="status"
-        aria-live="polite"
-      >
-        <LoaderCircle
-          :size="18"
-          class="animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />
-        <span>{{ labels.loading }}</span>
-      </div>
+      <QbLoadingPanel v-else-if="showBlockingLoading" :message="labels.loading" />
 
       <div v-else-if="connection === 'closed' && !realtimeReady" class="qb-inline-state">
         <QbState
@@ -456,38 +402,6 @@ function isBusy(orderId: number, action: OrderAction): boolean {
   flex: 0 0 auto;
 }
 
-.qb-toolbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-block: 1.5rem;
-}
-
-.qb-toolbar__form {
-  flex: 1 1 22rem;
-  max-width: 34rem;
-}
-
-.qb-toolbar__control {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-
-.qb-toolbar__control > :first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.qb-loading-panel {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #52675c;
-  font-size: 0.875rem;
-}
-
 .qb-order-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -618,25 +532,9 @@ function isBusy(orderId: number, action: OrderAction): boolean {
 }
 
 @media (max-width: 639px) {
-  .qb-toolbar,
   .qb-order-card__footer {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .qb-toolbar__control {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .qb-toolbar__form {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: none;
-  }
-
-  .qb-toolbar__refresh {
-    width: 100%;
   }
 }
 </style>

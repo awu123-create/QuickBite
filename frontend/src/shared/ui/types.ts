@@ -18,3 +18,24 @@ export interface QbStateProps {
 export interface QbStateEmits {
   action: []
 }
+
+export interface QbStoreToolbarProps {
+  storeId: number | null
+  inputName: string
+  label: string
+  placeholder: string
+  applyLabel: string
+  invalidMessage: string
+  refreshLabel: string
+  refreshing: boolean
+}
+
+export interface QbStoreToolbarEmits {
+  openStore: [storeId: number]
+  refresh: []
+}
+
+export interface QbLoadingPanelProps {
+  message: string
+  card?: boolean
+}

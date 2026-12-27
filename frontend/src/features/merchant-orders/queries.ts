@@ -1,7 +1,7 @@
 import type { MerchantOrder, MerchantOrderFilterStatus } from '@/shared/api/generated/models'
+import { listMerchantOrders } from '@/shared/api/generated/endpoints/merchant-orders/merchant-orders'
 import { useQuery, type QueryClient } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
-import { fetchMerchantOrders } from './api'
 
 export const merchantOrderKeys = {
   all: ['merchant-orders'] as const,
@@ -16,9 +16,15 @@ export function useMerchantOrdersQuery(
 ) {
   return useQuery<MerchantOrder[]>({
     queryKey: computed(() => merchantOrderKeys.list(storeId.value ?? 0, status.value)),
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (storeId.value === null) return Promise.resolve([])
-      return fetchMerchantOrders(storeId.value, status.value, signal)
+      return (
+        await listMerchantOrders(
+          storeId.value,
+          status.value ? { status: status.value } : undefined,
+          { signal },
+        )
+      ).data
     },
     enabled: computed(() => storeId.value !== null),
     staleTime: 15_000,
@@ -31,7 +37,8 @@ export async function refreshMerchantOrdersSnapshot(
   status: MerchantOrderFilterStatus | null,
   signal?: AbortSignal,
 ): Promise<MerchantOrder[]> {
-  const orders = await fetchMerchantOrders(storeId, status, signal)
+  const orders = (await listMerchantOrders(storeId, status ? { status } : undefined, { signal }))
+    .data
   queryClient.setQueryData(merchantOrderKeys.list(storeId, status), orders)
   return orders
 }

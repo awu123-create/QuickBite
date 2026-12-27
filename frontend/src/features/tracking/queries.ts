@@ -1,7 +1,7 @@
 import type { TrackingSnapshot } from '@/shared/api/generated/models'
+import { getOrderTracking } from '@/shared/api/generated/endpoints/customer-tracking/customer-tracking'
 import { useQuery, type QueryClient } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
-import { fetchOrderTracking } from './api'
 
 export const trackingQueryKeys = {
   all: ['order-tracking'] as const,
@@ -11,9 +11,9 @@ export const trackingQueryKeys = {
 export function useOrderTrackingQuery(orderId: Ref<number | null>) {
   return useQuery<TrackingSnapshot>({
     queryKey: computed(() => trackingQueryKeys.forOrder(orderId.value ?? 0)),
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (orderId.value === null) return Promise.reject(new Error('Invalid order ID'))
-      return fetchOrderTracking(orderId.value, signal)
+      return (await getOrderTracking(orderId.value, { signal })).data
     },
     enabled: computed(() => orderId.value !== null),
     staleTime: 15_000,
@@ -25,7 +25,7 @@ export async function refreshOrderTrackingSnapshot(
   orderId: number,
   signal?: AbortSignal,
 ): Promise<TrackingSnapshot> {
-  const snapshot = await fetchOrderTracking(orderId, signal)
+  const snapshot = (await getOrderTracking(orderId, { signal })).data
   queryClient.setQueryData(trackingQueryKeys.forOrder(orderId), snapshot)
   return snapshot
 }

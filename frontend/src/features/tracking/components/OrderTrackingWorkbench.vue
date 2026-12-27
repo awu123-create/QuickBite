@@ -13,12 +13,11 @@ import {
   type SnapshotSseController,
   type SseConnectionStatus,
 } from '@/shared/realtime'
-import { QbBadge, QbState } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { useQueryClient } from '@tanstack/vue-query'
-import { CircleCheck, ClipboardList, LoaderCircle, RefreshCw, Wifi, WifiOff } from '@lucide/vue'
+import { CircleCheck, ClipboardList, RefreshCw, Wifi, WifiOff } from '@lucide/vue'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
-import { orderTrackingEventUrl } from '../api'
 import { trackingLabels } from '../labels'
 import { refreshOrderTrackingSnapshot, useOrderTrackingQuery } from '../queries'
 import DeliveryMap from './DeliveryMap.vue'
@@ -72,7 +71,7 @@ const connectionTone = computed(() => {
 function startRealtime(orderId: number): void {
   controller.value?.stop()
   const next = createSnapshotSse({
-    url: orderTrackingEventUrl(orderId),
+    url: `/api/orders/${orderId}/tracking/event`,
     events: ['order-status'],
     debounceMs: 150,
     snapshot: async ({ signal }) => {
@@ -148,10 +147,7 @@ function retryRealtime(): void {
       />
     </div>
 
-    <div v-else-if="loading" class="qb-card qb-loading-panel" role="status" aria-live="polite">
-      <LoaderCircle :size="18" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-      <span>{{ labels.loading }}</span>
-    </div>
+    <QbLoadingPanel v-else-if="loading" :message="labels.loading" />
 
     <div v-else-if="errorStatus === 401 || errorStatus === 403" class="qb-inline-state">
       <QbState
@@ -241,14 +237,6 @@ function retryRealtime(): void {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-}
-
-.qb-loading-panel {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #52675c;
-  font-size: 0.875rem;
 }
 
 .qb-tracking-progress {

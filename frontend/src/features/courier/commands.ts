@@ -1,11 +1,11 @@
 import type { CourierProfile, DeliveryState, VehicleType } from '@/shared/api/generated/models'
-import type { QueryClient } from '@tanstack/vue-query'
 import {
-  claimCourierDelivery,
-  deliverCourierDelivery,
-  pickupCourierDelivery,
-  saveCourierProfile,
-} from './api'
+  claimDelivery,
+  deliverDelivery,
+  pickupDelivery,
+  updateCourierProfile,
+} from '@/shared/api/generated/endpoints/courier/courier'
+import type { QueryClient } from '@tanstack/vue-query'
 import { courierQueryKeys, refreshCourierSnapshots } from './queries'
 
 export async function updateCourierProfileCommand(
@@ -13,7 +13,12 @@ export async function updateCourierProfileCommand(
   vehicleType?: VehicleType,
   isAvailable?: boolean,
 ): Promise<CourierProfile> {
-  const profile = await saveCourierProfile(vehicleType, isAvailable)
+  const profile = (
+    await updateCourierProfile({
+      ...(vehicleType === undefined ? {} : { vehicleType }),
+      ...(isAvailable === undefined ? {} : { isAvailable }),
+    })
+  ).data
   queryClient.setQueryData(courierQueryKeys.profile, profile)
   return profile
 }
@@ -22,7 +27,7 @@ export async function claimDeliveryCommand(
   queryClient: QueryClient,
   orderId: number,
 ): Promise<DeliveryState> {
-  const state = await claimCourierDelivery(orderId)
+  const state = (await claimDelivery(orderId)).data
   await refreshCourierSnapshots(queryClient)
   return state
 }
@@ -31,7 +36,7 @@ export async function pickupDeliveryCommand(
   queryClient: QueryClient,
   orderId: number,
 ): Promise<DeliveryState> {
-  const state = await pickupCourierDelivery(orderId)
+  const state = (await pickupDelivery(orderId)).data
   await refreshCourierSnapshots(queryClient)
   return state
 }
@@ -40,7 +45,7 @@ export async function deliverDeliveryCommand(
   queryClient: QueryClient,
   orderId: number,
 ): Promise<DeliveryState> {
-  const state = await deliverCourierDelivery(orderId)
+  const state = (await deliverDelivery(orderId)).data
   await refreshCourierSnapshots(queryClient)
   return state
 }

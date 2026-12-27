@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ApiRequestError } from '@/shared/api/request'
+import { cancelOrder as cancelCustomerOrder } from '@/shared/api/generated/endpoints/customer-orders/customer-orders'
 import { orderStatusLabel, orderStatusTone } from '@/shared/domain/orderStatus'
 import { formatDateTime, formatMoney } from '@/shared/format'
 import { locale } from '@/shared/i18n'
@@ -16,7 +17,6 @@ import {
   X,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { cancelCustomerOrder } from '../api'
 import { customerOrderLabels } from '../labels'
 import { useCustomerOrdersQuery } from '../queries'
 

@@ -1,6 +1,10 @@
 import type { CourierOrder, CourierProfile, DeliveryPoolItem } from '@/shared/api/generated/models'
+import {
+  getCourierProfile,
+  getDeliveryPool,
+  listCourierOrders,
+} from '@/shared/api/generated/endpoints/courier/courier'
 import { useQuery, type QueryClient } from '@tanstack/vue-query'
-import { fetchCourierOrders, fetchCourierProfile, fetchDeliveryPool } from './api'
 
 export const courierQueryKeys = {
   profile: ['courier', 'profile'] as const,
@@ -11,7 +15,7 @@ export const courierQueryKeys = {
 export function useCourierProfileQuery() {
   return useQuery<CourierProfile>({
     queryKey: courierQueryKeys.profile,
-    queryFn: ({ signal }) => fetchCourierProfile(signal),
+    queryFn: async ({ signal }) => (await getCourierProfile({ signal })).data,
     staleTime: 15_000,
   })
 }
@@ -19,7 +23,7 @@ export function useCourierProfileQuery() {
 export function useDeliveryPoolQuery() {
   return useQuery<DeliveryPoolItem[]>({
     queryKey: courierQueryKeys.pool,
-    queryFn: ({ signal }) => fetchDeliveryPool(signal),
+    queryFn: async ({ signal }) => (await getDeliveryPool({ signal })).data,
     staleTime: 15_000,
   })
 }
@@ -27,7 +31,7 @@ export function useDeliveryPoolQuery() {
 export function useCourierOrdersQuery() {
   return useQuery<CourierOrder[]>({
     queryKey: courierQueryKeys.orders,
-    queryFn: ({ signal }) => fetchCourierOrders(signal),
+    queryFn: async ({ signal }) => (await listCourierOrders({ signal })).data,
     staleTime: 15_000,
   })
 }
@@ -36,7 +40,7 @@ export async function refreshDeliveryPoolSnapshot(
   queryClient: QueryClient,
   signal?: AbortSignal,
 ): Promise<DeliveryPoolItem[]> {
-  const pool = await fetchDeliveryPool(signal)
+  const pool = (await getDeliveryPool({ signal })).data
   queryClient.setQueryData(courierQueryKeys.pool, pool)
   return pool
 }
@@ -45,7 +49,7 @@ export async function refreshCourierOrdersSnapshot(
   queryClient: QueryClient,
   signal?: AbortSignal,
 ): Promise<CourierOrder[]> {
-  const orders = await fetchCourierOrders(signal)
+  const orders = (await listCourierOrders({ signal })).data
   queryClient.setQueryData(courierQueryKeys.orders, orders)
   return orders
 }
@@ -54,7 +58,7 @@ export async function refreshCourierProfileSnapshot(
   queryClient: QueryClient,
   signal?: AbortSignal,
 ): Promise<CourierProfile> {
-  const profile = await fetchCourierProfile(signal)
+  const profile = (await getCourierProfile({ signal })).data
   queryClient.setQueryData(courierQueryKeys.profile, profile)
   return profile
 }

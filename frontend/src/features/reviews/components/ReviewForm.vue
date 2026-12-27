@@ -9,12 +9,10 @@ import { Button } from '@ui-sdk/vue/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/vue/field'
 import { Rating, RatingItem } from '@ui-sdk/vue/rating'
 import { Textarea } from '@ui-sdk/vue/textarea'
-import { useQueryClient } from '@tanstack/vue-query'
 import { ImagePlus, LoaderCircle, Star, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { uploadReviewImage } from '../api'
+import { submitOrderReview, uploadReviewImage } from '../api'
 import { reviewLabels } from '../labels'
-import { submitReviewCommand } from '../queries'
 
 const props = defineProps<{
   orderId: number
@@ -28,7 +26,6 @@ const emit = defineEmits<{
 }>()
 
 const labels = computed(() => reviewLabels[locale.value])
-const queryClient = useQueryClient()
 const rating = ref<number | null>(null)
 const comment = ref('')
 const pending = ref(false)
@@ -57,7 +54,7 @@ async function submitReview(): Promise<void> {
   pending.value = true
   const imageUrls = uploadedImages.value.map((image) => image.path)
   try {
-    const review = await submitReviewCommand(queryClient, props.orderId, {
+    const review = await submitOrderReview(props.orderId, {
       rating: rating.value,
       comment: comment.value.trim() || null,
       imageUrls,

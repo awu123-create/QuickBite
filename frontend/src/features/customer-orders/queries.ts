@@ -1,6 +1,6 @@
 import type { CustomerOrderSummary } from '@/shared/api/generated/models'
+import { listCustomerOrders } from '@/shared/api/generated/endpoints/customer-orders/customer-orders'
 import { useQuery } from '@tanstack/vue-query'
-import { fetchCustomerOrders } from './api'
 
 export const customerOrderKeys = {
   all: ['customer-orders'] as const,
@@ -9,7 +9,7 @@ export const customerOrderKeys = {
 export function useCustomerOrdersQuery() {
   return useQuery<CustomerOrderSummary[]>({
     queryKey: customerOrderKeys.all,
-    queryFn: ({ signal }) => fetchCustomerOrders(signal),
+    queryFn: async ({ signal }) => (await listCustomerOrders({ signal })).data,
     staleTime: 0,
     refetchOnMount: 'always',
   })

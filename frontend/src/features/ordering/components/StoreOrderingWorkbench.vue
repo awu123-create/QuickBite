@@ -3,7 +3,7 @@ import { ApiRequestError } from '@/shared/api/request'
 import type { StoreMenuItem } from '@/shared/api/generated/models'
 import { formatMoney, mediaUrl } from '@/shared/format'
 import { locale } from '@/shared/i18n'
-import { QbBadge, QbState } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
@@ -169,10 +169,7 @@ function scrollToCategory(categoryId: number): void {
       />
     </div>
 
-    <div v-else-if="menuQuery.isPending.value" class="qb-card qb-loading-panel" role="status">
-      <LoaderCircle :size="18" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-      <span>{{ labels.common.loading }}</span>
-    </div>
+    <QbLoadingPanel v-else-if="menuQuery.isPending.value" :message="labels.common.loading" />
 
     <div v-else-if="menuQuery.isError.value" class="qb-inline-state">
       <QbState
@@ -339,14 +336,11 @@ function scrollToCategory(categoryId: number): void {
           />
         </div>
 
-        <div v-else-if="cartQuery.isPending.value" class="qb-loading-panel" role="status">
-          <LoaderCircle
-            :size="17"
-            class="animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-          <span>{{ labels.common.loading }}</span>
-        </div>
+        <QbLoadingPanel
+          v-else-if="cartQuery.isPending.value"
+          :message="labels.common.loading"
+          :card="false"
+        />
 
         <div v-else-if="cartQuery.isError.value" class="qb-cart-panel__state">
           <QbState
@@ -497,14 +491,6 @@ function scrollToCategory(categoryId: number): void {
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
   align-items: start;
   gap: 1rem;
-}
-
-.qb-loading-panel {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  color: #52675c;
-  font-size: 0.84rem;
 }
 
 .qb-menu-panel {

@@ -4,7 +4,7 @@ import { ApiRequestError } from '@/shared/api/request'
 import { formatMoney, mediaUrl } from '@/shared/format'
 import { locale } from '@/shared/i18n'
 import { validateMediaImage } from '@/shared/media'
-import { QbBadge, QbState } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState, QbStoreToolbar } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { Field, FieldLabel } from '@ui-sdk/vue/field'
 import { Input } from '@ui-sdk/vue/input'
@@ -18,8 +18,6 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
-  RefreshCw,
-  Store,
   Trash2,
   UtensilsCrossed,
   X,
@@ -73,8 +71,6 @@ const menuQuery = useMerchantMenuQuery(storeIdRef)
 const menu = computed<StoreMenu | null>(() => menuQuery.data.value ?? null)
 const failedImagePaths = ref(new Set<string>())
 
-const storeInput = ref(props.storeId?.toString() ?? '')
-const storeInputError = ref('')
 const busy = ref<string | null>(null)
 const feedback = ref<Feedback | null>(null)
 
@@ -146,9 +142,7 @@ const errorStatus = computed(() => {
 
 watch(
   () => props.storeId,
-  (storeId) => {
-    storeInput.value = storeId?.toString() ?? ''
-    storeInputError.value = ''
+  () => {
     feedback.value = null
     resetCategoryCreate()
     resetCategoryEdit()
@@ -159,16 +153,6 @@ watch(
   },
   { immediate: true },
 )
-
-function openStore(): void {
-  const parsed = Number(storeInput.value)
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    storeInputError.value = labels.value.storeInvalid
-    return
-  }
-  storeInputError.value = ''
-  emit('update:storeId', parsed)
-}
 
 function resetCategoryCreate(): void {
   showCategoryForm.value = false
@@ -500,42 +484,18 @@ function isBusy(key: string): boolean {
       </div>
     </header>
 
-    <section class="qb-toolbar qb-card" :aria-label="labels.storeId">
-      <form class="qb-toolbar__form" @submit.prevent="openStore">
-        <Field name="merchant-menu-store-id" :invalid="storeInputError ? true : undefined">
-          <FieldLabel>{{ labels.storeId }}</FieldLabel>
-          <div class="qb-toolbar__control">
-            <Input
-              v-model:value="storeInput"
-              type="number"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              :placeholder="labels.storeIdPlaceholder"
-            />
-            <Button type="submit" class="qb-button qb-button--primary" data-variant="solid">
-              <Store :size="16" aria-hidden="true" />
-              <span>{{ labels.applyStore }}</span>
-            </Button>
-          </div>
-          <p v-if="storeInputError" class="qb-field-error" role="alert">{{ storeInputError }}</p>
-        </Field>
-      </form>
-
-      <Button
-        type="button"
-        class="qb-button qb-toolbar__refresh"
-        :disabled="storeId === null || menuQuery.isFetching.value"
-        @click="menuQuery.refetch()"
-      >
-        <RefreshCw
-          :size="16"
-          :class="menuQuery.isFetching.value ? 'animate-spin motion-reduce:animate-none' : ''"
-          aria-hidden="true"
-        />
-        <span>{{ labels.refresh }}</span>
-      </Button>
-    </section>
+    <QbStoreToolbar
+      :store-id="storeId"
+      input-name="merchant-menu-store-id"
+      :label="labels.storeId"
+      :placeholder="labels.storeIdPlaceholder"
+      :apply-label="labels.applyStore"
+      :invalid-message="labels.storeInvalid"
+      :refresh-label="labels.refresh"
+      :refreshing="menuQuery.isFetching.value"
+      @open-store="emit('update:storeId', $event)"
+      @refresh="menuQuery.refetch()"
+    />
 
     <div v-if="storeId === null" class="qb-inline-state">
       <QbState
@@ -545,10 +505,7 @@ function isBusy(key: string): boolean {
       />
     </div>
 
-    <div v-else-if="menuQuery.isPending.value" class="qb-card qb-loading-panel" role="status">
-      <LoaderCircle :size="18" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-      <span>{{ labels.loading }}</span>
-    </div>
+    <QbLoadingPanel v-else-if="menuQuery.isPending.value" :message="labels.loading" />
 
     <div v-else-if="errorStatus === 401 || errorStatus === 403" class="qb-inline-state">
       <QbState
@@ -1163,38 +1120,6 @@ function isBusy(key: string): boolean {
   align-items: flex-start;
 }
 
-.qb-toolbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-block: 1.5rem 1rem;
-}
-
-.qb-toolbar__form {
-  flex: 1 1 22rem;
-  max-width: 34rem;
-}
-
-.qb-toolbar__control {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-
-.qb-toolbar__control > :first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.qb-loading-panel {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #52675c;
-  font-size: 0.875rem;
-}
-
 .qb-menu-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1675,25 +1600,9 @@ function isBusy(key: string): boolean {
 }
 
 @media (max-width: 639px) {
-  .qb-toolbar,
   .qb-menu-form__footer {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .qb-toolbar__control {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .qb-toolbar__form {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: none;
-  }
-
-  .qb-toolbar__refresh {
-    width: 100%;
   }
 
   .qb-menu-stats > div {

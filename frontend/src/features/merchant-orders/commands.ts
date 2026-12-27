@@ -1,6 +1,9 @@
 import type { MerchantOrder, MerchantOrderFilterStatus } from '@/shared/api/generated/models'
+import {
+  acceptMerchantOrder,
+  readyMerchantOrder,
+} from '@/shared/api/generated/endpoints/merchant-orders/merchant-orders'
 import type { QueryClient } from '@tanstack/vue-query'
-import { acceptOrder, markOrderReady } from './api'
 import { merchantOrderKeys, refreshMerchantOrdersSnapshot } from './queries'
 
 async function syncAfterMutation(
@@ -18,7 +21,7 @@ export async function acceptMerchantOrderCommand(
   orderId: number,
   status: MerchantOrderFilterStatus | null,
 ): Promise<MerchantOrder> {
-  const order = await acceptOrder(storeId, orderId)
+  const order = (await acceptMerchantOrder(storeId, orderId)).data
   await syncAfterMutation(queryClient, storeId, status)
   return order
 }
@@ -29,7 +32,7 @@ export async function readyMerchantOrderCommand(
   orderId: number,
   status: MerchantOrderFilterStatus | null,
 ): Promise<MerchantOrder> {
-  const order = await markOrderReady(storeId, orderId)
+  const order = (await readyMerchantOrder(storeId, orderId)).data
   await syncAfterMutation(queryClient, storeId, status)
   return order
 }

@@ -10,7 +10,7 @@ import {
   type SnapshotSseController,
   type SseConnectionStatus,
 } from '@/shared/realtime'
-import { QbBadge, QbState } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/vue/field'
 import {
@@ -40,7 +40,6 @@ import {
   WifiOff,
 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { courierPoolEventUrl } from '../api'
 import {
   claimDeliveryCommand,
   deliverDeliveryCommand,
@@ -136,7 +135,7 @@ watch(
 function startRealtime(): void {
   controller.value?.stop()
   const next = createSnapshotSse({
-    url: courierPoolEventUrl(),
+    url: '/api/couriers/me/delivery-pool/event',
     events: ['delivery-pool'],
     debounceMs: 150,
     snapshot: async ({ signal }) => {
@@ -289,10 +288,7 @@ function isBusy(action: DeliveryAction, orderId: number): boolean {
       </div>
     </header>
 
-    <div v-if="loading" class="qb-card qb-loading-panel" role="status" aria-live="polite">
-      <LoaderCircle :size="18" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-      <span>{{ labels.loading }}</span>
-    </div>
+    <QbLoadingPanel v-if="loading" :message="labels.loading" />
 
     <div v-else-if="errorStatus === 401 || errorStatus === 403" class="qb-inline-state">
       <QbState
@@ -628,14 +624,6 @@ function isBusy(action: DeliveryAction, orderId: number): boolean {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-}
-
-.qb-loading-panel {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #52675c;
-  font-size: 0.875rem;
 }
 
 .qb-courier-controls {
