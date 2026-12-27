@@ -1,0 +1,192 @@
+paths:
+  /api/cart:
+    get:
+      tags:
+        - Cart
+      summary: 获取当前门店购物车
+      description: 仅返回通过菜品分类关联到指定门店的当前顾客购物车项。
+      operationId: getCart
+      parameters:
+        - name: storeId
+          in: query
+          required: true
+          description: 当前点单门店 ID。
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 当前门店购物车
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/cart/items/{itemId}:
+    put:
+      tags:
+        - Cart
+      summary: 设置菜品数量
+      description: |
+        新增或覆盖当前顾客购物车中的菜品数量。菜品必须存在且可售、门店必须营业；
+        数量范围为 1 至 99，超限返回 400。
+      operationId: setCartItemQuantity
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemQuantityRequest'
+      responses:
+        '200':
+          description: 更新后的门店购物车
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Cart
+      summary: 移除购物车菜品
+      description: 删除当前顾客购物车中的指定菜品，即使菜品已下架或门店已打烊也可移除。
+      operationId: deleteCartItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 移除后的门店购物车
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    CartItemQuantityRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+    CartItem:
+      type: object
+      required:
+        - itemId
+        - categoryId
+        - name
+        - price
+        - quantity
+        - lineTotal
+        - isAvailable
+      properties:
+        itemId:
+          type: integer
+          format: int64
+        categoryId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          format: double
+          minimum: 0
+        imageUrl:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        lineTotal:
+          type: number
+          format: double
+          minimum: 0
+        isAvailable:
+          type: boolean
+    Cart:
+      type: object
+      required:
+        - storeId
+        - storeName
+        - storeOpen
+        - items
+        - subtotal
+        - totalQuantity
+      properties:
+        storeId:
+          type: integer
+          format: int64
+        storeName:
+          type: string
+        storeOpen:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        subtotal:
+          type: number
+          format: double
+          minimum: 0
+        totalQuantity:
+          type: integer
+          minimum: 0
+    CartResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/Cart'

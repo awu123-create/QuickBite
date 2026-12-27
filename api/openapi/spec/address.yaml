@@ -1,0 +1,236 @@
+paths:
+  /api/addresses:
+    get:
+      tags:
+        - Customer Addresses
+      summary: 获取当前顾客地址簿
+      description: 按默认地址优先、最近更新时间倒序返回当前顾客的全部收货地址。
+      operationId: listCustomerAddresses
+      responses:
+        '200':
+          description: 当前顾客地址列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Customer Addresses
+      summary: 新增收货地址
+      description: '首个地址自动设为默认；显式提交 `isDefault: true` 会取消其他默认地址。'
+      operationId: createCustomerAddress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressCreateRequest'
+            example:
+              label: Home
+              recipientName: Alex Morgan
+              recipientPhone: '13800001001'
+              city: Shanghai
+              addressLine: 88 West Nanjing Road, Apt 602
+              isDefault: true
+      responses:
+        '201':
+          description: 新地址
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/addresses/{addressId}:
+    patch:
+      tags:
+        - Customer Addresses
+      summary: 更新收货地址
+      description: 仅当前顾客拥有的地址可更新；允许局部更新字段并切换默认地址。
+      operationId: updateCustomerAddress
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressUpdateRequest'
+      responses:
+        '200':
+          description: 更新后的地址
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Customer Addresses
+      summary: 删除收货地址
+      description: 物理删除地址；历史订单继续使用下单快照。删除默认地址后会提升最近更新的剩余地址。
+      operationId: deleteCustomerAddress
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 删除后的地址列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    CustomerAddress:
+      type: object
+      required:
+        - addressId
+        - label
+        - recipientName
+        - recipientPhone
+        - city
+        - addressLine
+        - isDefault
+        - createdAt
+        - updatedAt
+      properties:
+        addressId:
+          type: integer
+          format: int64
+        label:
+          type: string
+        recipientName:
+          type: string
+        recipientPhone:
+          type: string
+        city:
+          type: string
+        addressLine:
+          type: string
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CustomerAddressCreateRequest:
+      type: object
+      required:
+        - label
+        - recipientName
+        - recipientPhone
+        - city
+        - addressLine
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 40
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        recipientPhone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        city:
+          type: string
+          minLength: 1
+          maxLength: 60
+        addressLine:
+          type: string
+          minLength: 1
+          maxLength: 255
+        isDefault:
+          type: boolean
+          description: 是否设为默认地址；省略时首个地址自动默认，其余为 false。
+    CustomerAddressUpdateRequest:
+      type: object
+      description: 所有字段均可省略。
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 40
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        recipientPhone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        city:
+          type: string
+          minLength: 1
+          maxLength: 60
+        addressLine:
+          type: string
+          minLength: 1
+          maxLength: 255
+        isDefault:
+          type: boolean
+    CustomerAddressResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/CustomerAddress'
+    CustomerAddressListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/CustomerAddress'

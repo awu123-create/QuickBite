@@ -1,0 +1,245 @@
+paths:
+  /api/stores:
+    get:
+      security: []
+      tags:
+        - Store Catalog
+      summary: 搜店搜菜
+      description: |
+        支持按城市与关键词搜索营业中的门店。关键词同时匹配门店名称、菜系或
+        在售菜品名称；匹配菜品的门店会附带对应菜品摘要。
+      operationId: searchStores
+      parameters:
+        - name: city
+          in: query
+          required: false
+          description: 城市名称，忽略首尾空白与大小写。
+          schema:
+            type: string
+            maxLength: 60
+        - name: keyword
+          in: query
+          required: false
+          description: 门店、菜系或菜品关键词。
+          schema:
+            type: string
+            maxLength: 80
+      responses:
+        '200':
+          description: 匹配门店列表，营业门店优先
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/stores/{storeId}/menu:
+    get:
+      security: []
+      tags:
+        - Store Catalog
+      summary: 获取门店菜单
+      description: 返回门店基础信息、全部分类及菜品，顾客端可据此展示售罄状态。
+      operationId: getStoreMenu
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          description: 门店 ID。
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 门店菜单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMenuResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    StoreSearchDish:
+      type: object
+      required:
+        - itemId
+        - name
+        - price
+      properties:
+        itemId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        price:
+          type: number
+          format: double
+          minimum: 0
+        imageUrl:
+          type: string
+          nullable: true
+          description: 菜品图片访问路径；未配置时为 null。
+    StoreSummary:
+      type: object
+      required:
+        - storeId
+        - name
+        - city
+        - address
+        - phone
+        - openingHours
+        - isOpen
+        - matchingItems
+      properties:
+        storeId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        cuisineType:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+        city:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        openingHours:
+          type: string
+        isOpen:
+          type: boolean
+        matchingItems:
+          type: array
+          description: 关键词命中的在售菜品；未按菜品搜索时为空数组。
+          items:
+            $ref: '#/components/schemas/StoreSearchDish'
+    StoreSearchResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/StoreSummary'
+    MenuCategory:
+      type: object
+      required:
+        - categoryId
+        - name
+        - sortOrder
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        parentId:
+          type: integer
+          format: int64
+          nullable: true
+          description: 父分类 ID；一级分类为 null。
+        sortOrder:
+          type: integer
+          minimum: 0
+    StoreMenuItem:
+      type: object
+      required:
+        - itemId
+        - categoryId
+        - name
+        - price
+        - isAvailable
+      properties:
+        itemId:
+          type: integer
+          format: int64
+        categoryId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          format: double
+          minimum: 0
+        imageUrl:
+          type: string
+          nullable: true
+        isAvailable:
+          type: boolean
+          description: 是否可加入购物车；false 表示已售罄或下架。
+    StoreMenu:
+      type: object
+      required:
+        - storeId
+        - name
+        - city
+        - address
+        - phone
+        - openingHours
+        - isOpen
+        - categories
+        - items
+      properties:
+        storeId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        cuisineType:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+        city:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        openingHours:
+          type: string
+        isOpen:
+          type: boolean
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategory'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreMenuItem'
+    StoreMenuResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/StoreMenu'
