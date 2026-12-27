@@ -42,6 +42,12 @@ export const registerAccountBodyStoreCityMax = 60
 export const registerAccountBodyStoreAddressMin = 1
 export const registerAccountBodyStoreAddressMax = 255
 
+export const registerAccountBodyStoreLatitudeOneMin = -90
+export const registerAccountBodyStoreLatitudeOneMax = 90
+
+export const registerAccountBodyStoreLongitudeOneMin = -180
+export const registerAccountBodyStoreLongitudeOneMax = 180
+
 export const registerAccountBodyStorePhoneMin = 1
 export const registerAccountBodyStorePhoneMax = 30
 
@@ -95,6 +101,20 @@ export const RegisterAccountBody = zod.object({
     .max(registerAccountBodyStoreAddressMax)
     .optional()
     .describe('首店街道地址；仅 `MERCHANT` 注册时必填。'),
+  storeLatitude: zod
+    .number()
+    .min(registerAccountBodyStoreLatitudeOneMin)
+    .max(registerAccountBodyStoreLatitudeOneMax)
+    .describe('WGS84 纬度。')
+    .optional()
+    .describe('首店 WGS84 纬度；仅 `MERCHANT` 注册时必填。'),
+  storeLongitude: zod
+    .number()
+    .min(registerAccountBodyStoreLongitudeOneMin)
+    .max(registerAccountBodyStoreLongitudeOneMax)
+    .describe('WGS84 经度。')
+    .optional()
+    .describe('首店 WGS84 经度；仅 `MERCHANT` 注册时必填。'),
   storePhone: zod
     .string()
     .min(registerAccountBodyStorePhoneMin)

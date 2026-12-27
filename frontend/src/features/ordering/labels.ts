@@ -14,6 +14,7 @@ export interface OrderingLabels {
     cartChanged: string
     storeClosed: string
     itemUnavailable: string
+    invalidCoordinates: string
   }
   search: {
     eyebrow: string
@@ -78,6 +79,8 @@ export interface OrderingLabels {
     cityPlaceholder: string
     addressLine: string
     addressLinePlaceholder: string
+    latitude: string
+    longitude: string
     saveAddress: string
     savingAddress: string
     defaultBadge: string
@@ -137,6 +140,7 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       cartChanged: 'The cart or order changed. The latest state has been refreshed.',
       storeClosed: 'This store is currently closed.',
       itemUnavailable: 'This item is no longer available.',
+      invalidCoordinates: 'Enter a latitude from -90 to 90 and a longitude from -180 to 180.',
     },
     search: {
       eyebrow: 'Order from QuickBite',
@@ -201,6 +205,8 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       cityPlaceholder: 'Shanghai',
       addressLine: 'Street address',
       addressLinePlaceholder: 'Street, building, room',
+      latitude: 'Latitude',
+      longitude: 'Longitude',
       saveAddress: 'Save address',
       savingAddress: 'Saving',
       defaultBadge: 'Default',
@@ -258,6 +264,7 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       cartChanged: '购物车或订单已变化，已刷新最新状态。',
       storeClosed: '该门店当前已打烊。',
       itemUnavailable: '该菜品当前不可售。',
+      invalidCoordinates: '纬度必须在 -90 至 90，经度必须在 -180 至 180。',
     },
     search: {
       eyebrow: 'QuickBite 点餐',
@@ -322,6 +329,8 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       cityPlaceholder: '上海',
       addressLine: '详细地址',
       addressLinePlaceholder: '街道、楼栋、门牌号',
+      latitude: '纬度',
+      longitude: '经度',
       saveAddress: '保存地址',
       savingAddress: '保存中',
       defaultBadge: '默认',

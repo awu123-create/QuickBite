@@ -1,6 +1,7 @@
 /*
  * 测试数据：
  * - 顾客 1 在新增首个地址时 hasAny=false。
+ * - 地址坐标固定为纬度 31.2331000、经度 121.4669000。
  * - 顾客 1 在新增显式默认地址时原默认地址 1 需要取消默认。
  * - 删除默认地址 9 后，仓储返回最近剩余地址 1。
  *
@@ -18,10 +19,10 @@
 package com.quickbite.modules.address.internal;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +37,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
  */
 @ExtendWith(MockitoExtension.class)
 class CustomerAddressServiceTest {
+
+    private static final BigDecimal LATITUDE = new BigDecimal("31.2331000");
+    private static final BigDecimal LONGITUDE = new BigDecimal("121.4669000");
 
     @Mock
     private CustomerAddressRepository customerAddressRepository;
@@ -53,42 +57,84 @@ class CustomerAddressServiceTest {
     void makesFirstAddressDefault() {
         when(customerAddressRepository.hasAny(1L)).thenReturn(false);
         when(customerAddressRepository.insert(
-                        1L, "Home", "Alex Morgan", "13800001001", "Shanghai", "88 West Road", true))
+                        1L,
+                        "Home",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "88 West Road",
+                        LATITUDE,
+                        LONGITUDE,
+                        true))
                 .thenReturn(9L);
         when(customerAddressRepository.findOwned(1L, 9L)).thenReturn(Optional.of(address(9L, true)));
 
         CustomerAddressView created = customerAddressService.create(
                 1L,
                 new CustomerAddressCreateRequest(
-                        " Home ", " Alex Morgan ", " 13800001001 ", " Shanghai ", " 88 West Road ", null));
+                        " Home ",
+                        " Alex Morgan ",
+                        " 13800001001 ",
+                        " Shanghai ",
+                        " 88 West Road ",
+                        LATITUDE,
+                        LONGITUDE,
+                        null));
 
         assertTrue(created.isDefault());
         verify(customerAddressRepository)
-                .insert(1L, "Home", "Alex Morgan", "13800001001", "Shanghai", "88 West Road", true);
+                .insert(
+                        1L,
+                        "Home",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "88 West Road",
+                        LATITUDE,
+                        LONGITUDE,
+                        true);
     }
 
     /** 显式默认地址必须先清除同用户旧默认标记。 */
     @Test
     void clearsPreviousDefaultForExplicitDefaultAddress() {
         when(customerAddressRepository.insert(
-                        eq(1L),
-                        eq("Work"),
-                        eq("Alex Morgan"),
-                        eq("13800001001"),
-                        eq("Shanghai"),
-                        eq("16 Century Avenue"),
-                        eq(true)))
+                        1L,
+                        "Work",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "16 Century Avenue",
+                        LATITUDE,
+                        LONGITUDE,
+                        true))
                 .thenReturn(9L);
         when(customerAddressRepository.findOwned(1L, 9L)).thenReturn(Optional.of(address(9L, true)));
 
         customerAddressService.create(
                 1L,
                 new CustomerAddressCreateRequest(
-                        "Work", "Alex Morgan", "13800001001", "Shanghai", "16 Century Avenue", true));
+                        "Work",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "16 Century Avenue",
+                        LATITUDE,
+                        LONGITUDE,
+                        true));
 
         verify(customerAddressRepository).clearDefaults(1L);
         verify(customerAddressRepository)
-                .insert(1L, "Work", "Alex Morgan", "13800001001", "Shanghai", "16 Century Avenue", true);
+                .insert(
+                        1L,
+                        "Work",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "16 Century Avenue",
+                        LATITUDE,
+                        LONGITUDE,
+                        true);
     }
 
     /** 删除默认地址后必须提升最近剩余地址为默认。 */
@@ -114,6 +160,8 @@ class CustomerAddressServiceTest {
                 "13800001001",
                 "Shanghai",
                 "88 West Road",
+                LATITUDE,
+                LONGITUDE,
                 isDefault,
                 now.minusSeconds(60),
                 now);

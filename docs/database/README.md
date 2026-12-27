@@ -11,6 +11,8 @@
   - `V3__create_indexes.sql`：按真实查询谓词建立的组合索引；
   - `V4__seed_data.sql`：英文演示数据与动态时间；
   - `V5__use_phone_as_user_identifier.sql`：电话号码设为必填唯一标识，邮箱改为可空且不再唯一。
+  - `V6__add_location_coordinates.sql`：为 `store`、`customer_address` 增加 WGS84 经纬度，
+    并用订单收货坐标快照回填既有 `orders`；不新增表。
 - `docs/database/ldm.png`、`docs/database/pdm.png`：数据库逻辑模型与物理模型。
 
 ## 启动数据库
@@ -45,7 +47,7 @@ docker compose exec -T mysql \
   < backend/src/main/resources/db/migration/V1__create_tables.sql
 ```
 
-其余 `V2-V5` 使用相同方式依次执行。
+其余 `V2-V6` 使用相同方式依次执行。
 
 ## V3 索引验证
 

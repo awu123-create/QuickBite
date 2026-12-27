@@ -6,8 +6,8 @@
  *   fullName="Riley Chen"、phone="13800002001"、vehicleType="MOTORCYCLE"。
  * - 新注册顾客不填写邮箱、phone="13800002002"，无角色专属档案。
  * - 新注册商家不填写邮箱、phone="13800002003"，首店为 Test Kitchen /
- *   Shanghai / 100 Test Road / 021-55502000 / 09:00-21:00 / Chinese。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ *   Shanghai / 100 Test Road / 31.2304,121.4737 / 021-55502000 / 09:00-21:00 / Chinese。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V6）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
  * - 种子骑手可使用手机号 "13800001003" 与 "demo1234" 登录并返回 SessionUser(3, COURIER)。
@@ -20,7 +20,7 @@
  * - 测试事务结束时回滚，不污染种子数据库；共运行 8 个测试，期望 8 个通过。
  *
  * 测试过程：
- * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V5。
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V6。
  * 2. 调用 AuthService 登录种子骑手并断言会话用户。
  * 3. 调用 registerCourier 并使用 JdbcClient 核对 app_user 与 courier 行及密码哈希。
  * 4. 调用 registerCustomer 与 registerMerchant，核对账户、首店和 merchant_store 授权。
@@ -37,6 +37,7 @@ import com.quickbite.modules.auth.AuthService;
 import com.quickbite.modules.auth.AuthUser;
 import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
+import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -161,6 +162,8 @@ class AuthIntegrationTest {
                 "Test Kitchen",
                 "Shanghai",
                 "100 Test Road",
+                new BigDecimal("31.2304"),
+                new BigDecimal("121.4737"),
                 "021-55502000",
                 "09:00-21:00",
                 "Chinese",
@@ -184,7 +187,7 @@ class AuthIntegrationTest {
         Map<String, Object> store = jdbcClient
                 .sql(
                         """
-                        SELECT store_id, name, city, address, phone, opening_hours,
+                        SELECT store_id, name, city, address, latitude, longitude, phone, opening_hours,
                                cuisine_type, description, is_open
                           FROM store
                          WHERE name = 'Test Kitchen'
@@ -194,6 +197,8 @@ class AuthIntegrationTest {
         long storeId = ((Number) store.get("store_id")).longValue();
         assertEquals("Shanghai", store.get("city"));
         assertEquals("100 Test Road", store.get("address"));
+        assertEquals(0, new BigDecimal("31.2304000").compareTo((BigDecimal) store.get("latitude")));
+        assertEquals(0, new BigDecimal("121.4737000").compareTo((BigDecimal) store.get("longitude")));
         assertEquals("021-55502000", store.get("phone"));
         assertEquals("09:00-21:00", store.get("opening_hours"));
         assertEquals("Chinese", store.get("cuisine_type"));

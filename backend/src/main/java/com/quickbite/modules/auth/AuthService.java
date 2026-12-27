@@ -7,6 +7,8 @@ import com.quickbite.platform.session.SessionKeys;
 import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
 import jakarta.servlet.http.HttpSession;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -100,6 +102,8 @@ public class AuthService {
      * @param storeName 首店名称
      * @param storeCity 首店城市
      * @param storeAddress 首店街道地址
+     * @param storeLatitude 首店 WGS84 纬度
+     * @param storeLongitude 首店 WGS84 经度
      * @param storePhone 首店联系电话
      * @param storeOpeningHours 首店营业时间
      * @param storeCuisineType 首店菜系，可为空
@@ -115,6 +119,8 @@ public class AuthService {
             String storeName,
             String storeCity,
             String storeAddress,
+            BigDecimal storeLatitude,
+            BigDecimal storeLongitude,
             String storePhone,
             String storeOpeningHours,
             String storeCuisineType,
@@ -123,6 +129,8 @@ public class AuthService {
         String normalizedStoreName = requireBoundedText(storeName, "storeName", 120);
         String normalizedStoreCity = requireBoundedText(storeCity, "storeCity", 60);
         String normalizedStoreAddress = requireBoundedText(storeAddress, "storeAddress", 255);
+        BigDecimal normalizedStoreLatitude = requireCoordinate(storeLatitude, -90, 90, "storeLatitude");
+        BigDecimal normalizedStoreLongitude = requireCoordinate(storeLongitude, -180, 180, "storeLongitude");
         String normalizedStorePhone = requireBoundedText(storePhone, "storePhone", MAX_PHONE_LENGTH);
         String normalizedOpeningHours = requireBoundedText(storeOpeningHours, "storeOpeningHours", 80);
         String normalizedCuisineType = normalizeOptionalBoundedText(storeCuisineType, "storeCuisineType", 60);
@@ -134,6 +142,8 @@ public class AuthService {
                 normalizedStoreName,
                 normalizedStoreCity,
                 normalizedStoreAddress,
+                normalizedStoreLatitude,
+                normalizedStoreLongitude,
                 normalizedStorePhone,
                 normalizedOpeningHours,
                 normalizedCuisineType,
@@ -351,6 +361,15 @@ public class AuthService {
             throw AuthException.badRequest("phone must be at most " + MAX_PHONE_LENGTH + " characters.");
         }
         return trimmed;
+    }
+
+    private static BigDecimal requireCoordinate(BigDecimal value, int minimum, int maximum, String fieldName) {
+        if (value == null
+                || value.compareTo(BigDecimal.valueOf(minimum)) < 0
+                || value.compareTo(BigDecimal.valueOf(maximum)) > 0) {
+            throw AuthException.badRequest("Invalid " + fieldName + ".");
+        }
+        return value.setScale(7, RoundingMode.HALF_UP);
     }
 
     private static String normalizeOptionalBoundedText(String value, String fieldName, int maxLength) {

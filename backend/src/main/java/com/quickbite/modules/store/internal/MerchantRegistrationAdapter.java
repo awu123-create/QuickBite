@@ -1,6 +1,7 @@
 package com.quickbite.modules.store.internal;
 
 import com.quickbite.modules.auth.MerchantRegistrationPort;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,11 +26,13 @@ class MerchantRegistrationAdapter implements MerchantRegistrationPort {
             String name,
             String city,
             String address,
+            BigDecimal latitude,
+            BigDecimal longitude,
             String phone,
             String openingHours,
             String cuisineType,
             String description) {
         return storeRepository.createWithMerchantOwner(
-                userId, name, city, address, phone, openingHours, cuisineType, description);
+                userId, name, city, address, latitude, longitude, phone, openingHours, cuisineType, description);
     }
 }

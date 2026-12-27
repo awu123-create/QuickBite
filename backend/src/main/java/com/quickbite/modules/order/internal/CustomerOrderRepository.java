@@ -149,7 +149,12 @@ public class CustomerOrderRepository {
         return jdbcClient
                 .sql(
                         """
-                        SELECT recipient_name, recipient_phone, city, address_line
+                        SELECT recipient_name,
+                               recipient_phone,
+                               city,
+                               address_line,
+                               latitude,
+                               longitude
                           FROM customer_address
                          WHERE user_id = :userId
                            AND address_id = :addressId
@@ -160,7 +165,9 @@ public class CustomerOrderRepository {
                         resultSet.getString("recipient_name"),
                         resultSet.getString("recipient_phone"),
                         resultSet.getString("city"),
-                        resultSet.getString("address_line")))
+                        resultSet.getString("address_line"),
+                        resultSet.getBigDecimal("latitude"),
+                        resultSet.getBigDecimal("longitude")))
                 .optional();
     }
 
@@ -173,6 +180,8 @@ public class CustomerOrderRepository {
      * @param contactName 收货人姓名快照
      * @param contactPhone 收货人电话快照
      * @param deliveryAddress 完整收货地址快照
+     * @param deliveryLatitude 收货地址快照 WGS84 纬度
+     * @param deliveryLongitude 收货地址快照 WGS84 经度
      * @param remark 可选备注
      * @param totalAmount 订单总额
      * @return 新订单 ID
@@ -184,6 +193,8 @@ public class CustomerOrderRepository {
             String contactName,
             String contactPhone,
             String deliveryAddress,
+            BigDecimal deliveryLatitude,
+            BigDecimal deliveryLongitude,
             String remark,
             BigDecimal totalAmount) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -192,12 +203,14 @@ public class CustomerOrderRepository {
                         """
                         INSERT INTO orders (
                             user_id, store_id, address_id, status, contact_name,
-                            contact_phone, delivery_address, remark, total_amount,
+                            contact_phone, delivery_address, delivery_latitude,
+                            delivery_longitude, remark, total_amount,
                             payment_method, paid_at, created_at, updated_at
                         )
                         VALUES (
                             :userId, :storeId, :addressId, 'PENDING_PAYMENT', :contactName,
-                            :contactPhone, :deliveryAddress, :remark, :totalAmount,
+                            :contactPhone, :deliveryAddress, :deliveryLatitude,
+                            :deliveryLongitude, :remark, :totalAmount,
                             NULL, NULL, NOW(), NOW()
                         )
                         """)
@@ -207,6 +220,8 @@ public class CustomerOrderRepository {
                 .param("contactName", contactName)
                 .param("contactPhone", contactPhone)
                 .param("deliveryAddress", deliveryAddress)
+                .param("deliveryLatitude", deliveryLatitude)
+                .param("deliveryLongitude", deliveryLongitude)
                 .param("remark", remark)
                 .param("totalAmount", totalAmount)
                 .update(keyHolder, "order_id");
@@ -357,6 +372,14 @@ public class CustomerOrderRepository {
      * @param recipientPhone 收货人电话
      * @param city 城市
      * @param addressLine 街道地址
+     * @param latitude WGS84 纬度
+     * @param longitude WGS84 经度
      */
-    record OwnedAddressRow(String recipientName, String recipientPhone, String city, String addressLine) {}
+    record OwnedAddressRow(
+            String recipientName,
+            String recipientPhone,
+            String city,
+            String addressLine,
+            BigDecimal latitude,
+            BigDecimal longitude) {}
 }

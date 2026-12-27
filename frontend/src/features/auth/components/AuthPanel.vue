@@ -47,6 +47,8 @@ const vehicleType = ref<VehicleType>(VehicleType.EBIKE)
 const storeName = ref('')
 const storeCity = ref('')
 const storeAddress = ref('')
+const storeLatitude = ref('')
+const storeLongitude = ref('')
 const storePhone = ref('')
 const storeOpeningHours = ref('')
 const storeCuisineType = ref('')
@@ -113,6 +115,8 @@ function buildRegistrationRequest(): RegisterRequest {
     request.storeName = storeName.value.trim()
     request.storeCity = storeCity.value.trim()
     request.storeAddress = storeAddress.value.trim()
+    if (storeLatitude.value.trim()) request.storeLatitude = Number(storeLatitude.value)
+    if (storeLongitude.value.trim()) request.storeLongitude = Number(storeLongitude.value)
     request.storePhone = storePhone.value.trim()
     request.storeOpeningHours = storeOpeningHours.value.trim()
     request.storeCuisineType = storeCuisineType.value.trim() || null
@@ -329,6 +333,32 @@ function handleModeChange(next: AuthMode | null): void {
                   name="store-address"
                   autocomplete="street-address"
                   maxlength="255"
+                  required
+                />
+              </Field>
+              <Field name="store-latitude">
+                <FieldLabel>{{ labels.storeLatitude }}</FieldLabel>
+                <Input
+                  v-model:value="storeLatitude"
+                  name="store-latitude"
+                  type="number"
+                  inputmode="decimal"
+                  min="-90"
+                  max="90"
+                  step="0.0000001"
+                  required
+                />
+              </Field>
+              <Field name="store-longitude">
+                <FieldLabel>{{ labels.storeLongitude }}</FieldLabel>
+                <Input
+                  v-model:value="storeLongitude"
+                  name="store-longitude"
+                  type="number"
+                  inputmode="decimal"
+                  min="-180"
+                  max="180"
+                  step="0.0000001"
                   required
                 />
               </Field>

@@ -12,6 +12,8 @@
  *
  * OpenAPI spec version: 0.5.0
  */
+import type { Latitude } from './latitude.ts'
+import type { Longitude } from './longitude.ts'
 
 export interface CustomerAddressCreateRequest {
   /**
@@ -39,6 +41,8 @@ export interface CustomerAddressCreateRequest {
    * @maxLength 255
    */
   addressLine: string
+  latitude: Latitude
+  longitude: Longitude
   /** 是否设为默认地址；省略时首个地址自动默认，其余为 false。 */
   isDefault?: boolean
 }

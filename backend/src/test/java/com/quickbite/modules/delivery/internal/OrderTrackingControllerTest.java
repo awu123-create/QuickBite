@@ -33,6 +33,7 @@ import com.quickbite.modules.order.OrderStatus;
 import com.quickbite.platform.api.ApiException;
 import com.quickbite.platform.sse.SseHub;
 import jakarta.servlet.http.HttpSession;
+import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,7 +78,11 @@ class OrderTrackingControllerTest {
                 .andExpect(jsonPath("$.data.storeName").value("QuickBite Central Kitchen"))
                 .andExpect(jsonPath("$.data.storeCity").value("Shanghai"))
                 .andExpect(jsonPath("$.data.storeAddress").value("18 People Road, Huangpu"))
+                .andExpect(jsonPath("$.data.storeLatitude").value(31.2335))
+                .andExpect(jsonPath("$.data.storeLongitude").value(121.4752))
                 .andExpect(jsonPath("$.data.deliveryAddress").value("16 Century Avenue, Building 3, Shanghai"))
+                .andExpect(jsonPath("$.data.deliveryLatitude").value(31.235))
+                .andExpect(jsonPath("$.data.deliveryLongitude").value(121.5055))
                 .andExpect(jsonPath("$.data.canReview").value(true));
     }
 
@@ -133,7 +138,11 @@ class OrderTrackingControllerTest {
                 "QuickBite Central Kitchen",
                 "Shanghai",
                 "18 People Road, Huangpu",
+                new BigDecimal("31.2335000"),
+                new BigDecimal("121.4752000"),
                 "16 Century Avenue, Building 3, Shanghai",
+                new BigDecimal("31.2350000"),
+                new BigDecimal("121.5055000"),
                 NOW.minusSeconds(1200),
                 NOW.minusSeconds(900),
                 NOW.minusSeconds(300),

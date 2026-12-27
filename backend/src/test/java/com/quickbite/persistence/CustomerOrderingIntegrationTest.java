@@ -1,9 +1,10 @@
 /*
  * 测试数据：
  * - V4 种子顾客 1 拥有地址 1（Home，默认）与地址 2（Work）；门店 1 营业。
+ * - V6 种子坐标：门店 1 为 31.2335/121.4752，地址 1 为 31.2331/121.4669。
  * - 门店 1 的 Herb Chicken Rice 单价 32.00、Jasmine Iced Tea 单价 12.00，均可用。
  * - 门店 3 的 Yogurt Drink 标记为不可售；关键词 "rice" 可命中门店 1 的三种米饭菜品。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V6）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
  * - 搜店搜菜返回门店 1 及三个命中菜品，菜单查询保留不可售状态。
@@ -13,7 +14,7 @@
  * - 测试事务结束回滚；共运行 2 个测试，期望 2 个通过。
  *
  * 测试过程：
- * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V5。
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V6。
  * 2. 通过目录、菜单、购物车与订单服务完成一次下单、付款和另一笔未付取消。
  * 3. 通过地址服务完成新增默认地址、修改标签与删除，验证默认地址恢复。
  */
@@ -127,13 +128,27 @@ class CustomerOrderingIntegrationTest {
         CustomerAddressView created = customerAddressService.create(
                 1L,
                 new CustomerAddressCreateRequest(
-                        "Family", "Alex Morgan", "13800001001", "Shanghai", "9 Test Lane", true));
+                        "Family",
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "9 Test Lane",
+                        new BigDecimal("31.2200000"),
+                        new BigDecimal("121.4800000"),
+                        true));
         assertTrue(created.isDefault());
+        assertEquals(new BigDecimal("31.2200000"), created.latitude());
+        assertEquals(new BigDecimal("121.4800000"), created.longitude());
         assertFalse(findAddress(customerAddressService.list(1L), 1L).isDefault());
 
         CustomerAddressView updated = customerAddressService.update(
-                1L, created.addressId(), new CustomerAddressUpdateRequest("Parents", null, null, null, null, null));
+                1L,
+                created.addressId(),
+                new CustomerAddressUpdateRequest(
+                        "Parents", null, null, null, null, new BigDecimal("31.2210000"), null, null));
         assertEquals("Parents", updated.label());
+        assertEquals(new BigDecimal("31.2210000"), updated.latitude());
+        assertEquals(new BigDecimal("121.4800000"), updated.longitude());
         assertTrue(updated.isDefault());
 
         List<CustomerAddressView> remaining = customerAddressService.delete(1L, created.addressId());

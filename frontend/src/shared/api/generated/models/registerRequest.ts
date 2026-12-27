@@ -12,6 +12,8 @@
  *
  * OpenAPI spec version: 0.5.0
  */
+import type { Latitude } from './latitude.ts'
+import type { Longitude } from './longitude.ts'
 import type { UserRole } from './userRole.ts'
 import type { VehicleType } from './vehicleType.ts'
 
@@ -60,6 +62,10 @@ export interface RegisterRequest {
    * @maxLength 255
    */
   storeAddress?: string
+  /** 首店 WGS84 纬度；仅 `MERCHANT` 注册时必填。 */
+  storeLatitude?: Latitude
+  /** 首店 WGS84 经度；仅 `MERCHANT` 注册时必填。 */
+  storeLongitude?: Longitude
   /**
    * 首店联系电话；仅 `MERCHANT` 注册时必填。
    * @minLength 1

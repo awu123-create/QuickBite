@@ -23,6 +23,8 @@ export interface AuthLabels {
   storeName: string
   storeCity: string
   storeAddress: string
+  storeLatitude: string
+  storeLongitude: string
   storePhone: string
   storeOpeningHours: string
   storeCuisineType: string
@@ -68,6 +70,8 @@ export const authLabels: Record<Locale, AuthLabels> = {
     storeName: 'Store name',
     storeCity: 'Store city',
     storeAddress: 'Store address',
+    storeLatitude: 'Store latitude',
+    storeLongitude: 'Store longitude',
     storePhone: 'Store phone',
     storeOpeningHours: 'Opening hours',
     storeCuisineType: 'Cuisine type',
@@ -111,6 +115,8 @@ export const authLabels: Record<Locale, AuthLabels> = {
     storeName: '门店名称',
     storeCity: '门店城市',
     storeAddress: '门店地址',
+    storeLatitude: '门店纬度',
+    storeLongitude: '门店经度',
     storePhone: '门店电话',
     storeOpeningHours: '营业时间',
     storeCuisineType: '菜系类型',

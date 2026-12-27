@@ -44,6 +44,8 @@ paths:
                   storeName: Test Kitchen
                   storeCity: Shanghai
                   storeAddress: 100 Test Road
+                  storeLatitude: 31.2304
+                  storeLongitude: 121.4737
                   storePhone: 021-55502000
                   storeOpeningHours: 09:00-21:00
                   storeCuisineType: Chinese
@@ -216,6 +218,14 @@ components:
           minLength: 1
           maxLength: 255
           description: 首店街道地址；仅 `MERCHANT` 注册时必填。
+        storeLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 首店 WGS84 纬度；仅 `MERCHANT` 注册时必填。
+        storeLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 首店 WGS84 经度；仅 `MERCHANT` 注册时必填。
         storePhone:
           type: string
           minLength: 1

@@ -2,6 +2,7 @@
  * 测试数据：
  * - 订单 1003 属于顾客 1，状态 DELIVERED，取餐门店为 QuickBite Central Kitchen，
  *   门店地址为 Shanghai / 18 People Road, Huangpu，收货地址为 16 Century Avenue, Building 3, Shanghai。
+ * - 门店坐标为 31.2335/121.4752，订单收货快照坐标为 31.2350/121.5055。
  * - 配送时间戳分别为 assignedAt、pickedUpAt、deliveredAt；评价尚未提交。
  * - 订单所有者校验分别使用正确顾客 1、其他顾客 2 与不存在的订单 9999。
  *
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.when;
 
 import com.quickbite.modules.order.OrderStatus;
 import com.quickbite.platform.api.ApiException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +71,11 @@ class OrderTrackingServiceTest {
         assertEquals("QuickBite Central Kitchen", result.storeName());
         assertEquals("Shanghai", result.storeCity());
         assertEquals("18 People Road, Huangpu", result.storeAddress());
+        assertEquals(new BigDecimal("31.2335000"), result.storeLatitude());
+        assertEquals(new BigDecimal("121.4752000"), result.storeLongitude());
         assertEquals("16 Century Avenue, Building 3, Shanghai", result.deliveryAddress());
+        assertEquals(new BigDecimal("31.2350000"), result.deliveryLatitude());
+        assertEquals(new BigDecimal("121.5055000"), result.deliveryLongitude());
         assertTrue(result.canReview());
         assertFalse(result.reviewSubmitted());
     }
@@ -115,7 +121,11 @@ class OrderTrackingServiceTest {
                 "QuickBite Central Kitchen",
                 "Shanghai",
                 "18 People Road, Huangpu",
+                new BigDecimal("31.2335000"),
+                new BigDecimal("121.4752000"),
                 "16 Century Avenue, Building 3, Shanghai",
+                new BigDecimal("31.2350000"),
+                new BigDecimal("121.5055000"),
                 ASSIGNED_AT,
                 PICKED_UP_AT,
                 DELIVERED_AT,

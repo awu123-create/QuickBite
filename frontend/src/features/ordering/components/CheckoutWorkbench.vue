@@ -52,6 +52,8 @@ const recipientName = ref('')
 const recipientPhone = ref('')
 const city = ref('')
 const addressLine = ref('')
+const latitude = ref('')
+const longitude = ref('')
 
 const cart = computed(() => cartQuery.data.value ?? null)
 const addresses = computed(() => addressesQuery.data.value ?? [])
@@ -100,6 +102,21 @@ function errorStatus(error: unknown): number | null {
 
 async function submitAddress(): Promise<void> {
   if (addressPending.value) return
+  const latitudeValue = Number(latitude.value)
+  const longitudeValue = Number(longitude.value)
+  if (
+    !latitude.value.trim() ||
+    !longitude.value.trim() ||
+    !Number.isFinite(latitudeValue) ||
+    !Number.isFinite(longitudeValue) ||
+    latitudeValue < -90 ||
+    latitudeValue > 90 ||
+    longitudeValue < -180 ||
+    longitudeValue > 180
+  ) {
+    actionError.value = labels.value.common.invalidCoordinates
+    return
+  }
   addressPending.value = true
   actionError.value = ''
   try {
@@ -109,6 +126,8 @@ async function submitAddress(): Promise<void> {
       recipientPhone: recipientPhone.value.trim(),
       city: city.value.trim(),
       addressLine: addressLine.value.trim(),
+      latitude: latitudeValue,
+      longitude: longitudeValue,
     })
     selectedAddressId.value = address.addressId
     label.value = ''
@@ -116,6 +135,8 @@ async function submitAddress(): Promise<void> {
     recipientPhone.value = ''
     city.value = ''
     addressLine.value = ''
+    latitude.value = ''
+    longitude.value = ''
     showAddressForm.value = false
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 401) emit('sign-in')
@@ -397,6 +418,32 @@ async function submitOrder(): Promise<void> {
                 name="checkout-address-line"
                 maxlength="255"
                 :placeholder="labels.checkout.addressLinePlaceholder"
+                required
+              />
+            </Field>
+            <Field name="checkout-address-latitude">
+              <FieldLabel>{{ labels.checkout.latitude }}</FieldLabel>
+              <Input
+                v-model:value="latitude"
+                name="checkout-address-latitude"
+                type="number"
+                inputmode="decimal"
+                min="-90"
+                max="90"
+                step="0.0000001"
+                required
+              />
+            </Field>
+            <Field name="checkout-address-longitude">
+              <FieldLabel>{{ labels.checkout.longitude }}</FieldLabel>
+              <Input
+                v-model:value="longitude"
+                name="checkout-address-longitude"
+                type="number"
+                inputmode="decimal"
+                min="-180"
+                max="180"
+                step="0.0000001"
                 required
               />
             </Field>

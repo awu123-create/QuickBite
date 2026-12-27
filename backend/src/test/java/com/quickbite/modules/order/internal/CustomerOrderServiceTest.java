@@ -2,6 +2,7 @@
  * 测试数据：
  * - 顾客 1 的查询结果固定包含订单 1010（READY）与订单 1014（CANCELLED）。
  * - 锁单使用地址 1、门店 1、购物车行 11/13：Herb Chicken Rice 32.00×2 与 Jasmine Iced Tea 12.00×1。
+ * - 地址 1 的坐标为纬度 31.2331、经度 121.4669，锁单时写入订单收货快照。
  * - 付款订单 2000 原为 PENDING_PAYMENT，总额 76.00；取消场景复用同金额订单。
  * - 非法用户 ID 使用 0；越权读取使用顾客 2 查看顾客 1 的订单 2000。
  *
@@ -100,7 +101,12 @@ class CustomerOrderServiceTest {
                 new CartCheckoutItem(13L, 3L, "Jasmine Iced Tea", new BigDecimal("12.00"), 1, true));
         when(customerOrderRepository.findOwnedAddress(1L, 1L))
                 .thenReturn(java.util.Optional.of(new CustomerOrderRepository.OwnedAddressRow(
-                        "Alex Morgan", "13800001001", "Shanghai", "88 West Nanjing Road, Apt 602")));
+                        "Alex Morgan",
+                        "13800001001",
+                        "Shanghai",
+                        "88 West Nanjing Road, Apt 602",
+                        new BigDecimal("31.2331000"),
+                        new BigDecimal("121.4669000"))));
         when(cartCheckoutPort.lockForCheckout(1L, 1L)).thenReturn(new CartCheckoutSnapshot(1L, true, cartItems));
         when(customerOrderRepository.insertOrder(
                         1L,
@@ -109,6 +115,8 @@ class CustomerOrderServiceTest {
                         "Alex Morgan",
                         "13800001001",
                         "88 West Nanjing Road, Apt 602, Shanghai",
+                        new BigDecimal("31.2331000"),
+                        new BigDecimal("121.4669000"),
                         "No cilantro",
                         new BigDecimal("76.00")))
                 .thenReturn(2000L);

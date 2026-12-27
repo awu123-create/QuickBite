@@ -5,7 +5,7 @@
  * - AuthService 替身注册成功返回 SessionUser(42, COURIER)，查询资料返回
  *   AuthUser(42, "new@quickbite.test", "Drew Chen", "13800001003", COURIER)。
  * - 顾客注册返回 SessionUser(45, CUSTOMER)；商家注册提交首店名称、城市、地址、电话、
- *   营业时间、菜系和简介，返回 SessionUser(44, MERCHANT)。
+ *   纬度 31.23、经度 121.47、营业时间、菜系和简介，返回 SessionUser(44, MERCHANT)。
  * - 登录替身返回 SessionUser(3, COURIER)，资料为 AuthUser(3, "courier@quickbite.test",
  *   "Drew Chen", "13800001003", COURIER)；错误凭证抛出 401/40100 AuthException。
  * - /me 使用携带 SessionUser(3, COURIER) 的 MockHttpSession；未登录场景不携带会话。
@@ -51,6 +51,7 @@ import com.quickbite.modules.auth.AuthUser;
 import com.quickbite.platform.session.SessionKeys;
 import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -142,6 +143,8 @@ class AuthControllerTest {
                         "Test Kitchen",
                         "Shanghai",
                         "100 Test Road",
+                        new BigDecimal("31.23"),
+                        new BigDecimal("121.47"),
                         "021-55502000",
                         "09:00-21:00",
                         "Chinese",
@@ -163,6 +166,8 @@ class AuthControllerTest {
                                   "storeName": "Test Kitchen",
                                   "storeCity": "Shanghai",
                                   "storeAddress": "100 Test Road",
+                                  "storeLatitude": 31.23,
+                                  "storeLongitude": 121.47,
                                   "storePhone": "021-55502000",
                                   "storeOpeningHours": "09:00-21:00",
                                   "storeCuisineType": "Chinese",

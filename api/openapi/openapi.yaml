@@ -79,6 +79,8 @@ paths:
               recipientPhone: '13800001001'
               city: Shanghai
               addressLine: 88 West Nanjing Road, Apt 602
+              latitude: 31.2331
+              longitude: 121.4669
               isDefault: true
       responses:
         '201':
@@ -207,6 +209,8 @@ paths:
                   storeName: Test Kitchen
                   storeCity: Shanghai
                   storeAddress: 100 Test Road
+                  storeLatitude: 31.2304
+                  storeLongitude: 121.4737
                   storePhone: 021-55502000
                   storeOpeningHours: 09:00-21:00
                   storeCuisineType: Chinese
@@ -1197,6 +1201,8 @@ components:
         - recipientPhone
         - city
         - addressLine
+        - latitude
+        - longitude
         - isDefault
         - createdAt
         - updatedAt
@@ -1214,6 +1220,10 @@ components:
           type: string
         addressLine:
           type: string
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
         createdAt:
@@ -1230,6 +1240,8 @@ components:
         - recipientPhone
         - city
         - addressLine
+        - latitude
+        - longitude
       properties:
         label:
           type: string
@@ -1251,6 +1263,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
           description: 是否设为默认地址；省略时首个地址自动默认，其余为 false。
@@ -1278,6 +1294,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
     CustomerAddressResponse:
@@ -1356,6 +1376,14 @@ components:
           minLength: 1
           maxLength: 255
           description: 首店街道地址；仅 `MERCHANT` 注册时必填。
+        storeLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 首店 WGS84 纬度；仅 `MERCHANT` 注册时必填。
+        storeLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 首店 WGS84 经度；仅 `MERCHANT` 注册时必填。
         storePhone:
           type: string
           minLength: 1
@@ -2021,6 +2049,10 @@ components:
         - storeCity
         - storeAddress
         - deliveryAddress
+        - storeLatitude
+        - storeLongitude
+        - deliveryLatitude
+        - deliveryLongitude
         - canReview
         - reviewSubmitted
       properties:
@@ -2037,13 +2069,29 @@ components:
           description: 取餐门店名称，供真实地图组件展示。
         storeCity:
           type: string
-          description: 取餐门店所在城市，后端发送给前端用于地理编码。
+          description: 取餐门店所在城市，用于地址文字展示。
         storeAddress:
           type: string
-          description: 取餐门店街道地址，后端发送给前端用于地理编码。
+          description: 取餐门店街道地址，仅用于文字展示。
+        storeLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 取餐门店 WGS84 纬度。
+        storeLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 取餐门店 WGS84 经度。
         deliveryAddress:
           type: string
-          description: 顾客收货地址，后端发送给前端用于地理编码与路线规划。
+          description: 顾客收货地址快照，仅用于文字展示。
+        deliveryLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 下单时收货地址快照 WGS84 纬度。
+        deliveryLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 下单时收货地址快照 WGS84 经度。
         assignedAt:
           type: string
           format: date-time
@@ -2385,6 +2433,18 @@ components:
         - BICYCLE
         - EBIKE
         - MOTORCYCLE
+    Latitude:
+      type: number
+      format: double
+      minimum: -90
+      maximum: 90
+      description: WGS84 纬度。
+    Longitude:
+      type: number
+      format: double
+      minimum: -180
+      maximum: 180
+      description: WGS84 经度。
     SuccessMeta:
       type: object
       required:

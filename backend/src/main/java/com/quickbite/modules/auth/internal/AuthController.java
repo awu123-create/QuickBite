@@ -8,6 +8,7 @@ import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -79,6 +80,8 @@ public class AuthController {
                             request.storeName(),
                             request.storeCity(),
                             request.storeAddress(),
+                            request.storeLatitude(),
+                            request.storeLongitude(),
                             request.storePhone(),
                             request.storeOpeningHours(),
                             request.storeCuisineType(),
@@ -197,6 +200,8 @@ public class AuthController {
      * @param storeName 首店名称，仅 {@code MERCHANT} 注册时必填
      * @param storeCity 首店城市，仅 {@code MERCHANT} 注册时必填
      * @param storeAddress 首店地址，仅 {@code MERCHANT} 注册时必填
+     * @param storeLatitude 首店 WGS84 纬度，仅 {@code MERCHANT} 注册时必填
+     * @param storeLongitude 首店 WGS84 经度，仅 {@code MERCHANT} 注册时必填
      * @param storePhone 首店联系电话，仅 {@code MERCHANT} 注册时必填
      * @param storeOpeningHours 首店营业时间，仅 {@code MERCHANT} 注册时必填
      * @param storeCuisineType 首店菜系，可选
@@ -212,6 +217,8 @@ public class AuthController {
             String storeName,
             String storeCity,
             String storeAddress,
+            BigDecimal storeLatitude,
+            BigDecimal storeLongitude,
             String storePhone,
             String storeOpeningHours,
             String storeCuisineType,

@@ -1,6 +1,8 @@
 package com.quickbite.modules.address.internal;
 
 import com.quickbite.platform.api.ApiException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,12 +53,14 @@ public class CustomerAddressService {
         String recipientPhone = requiredText(request.recipientPhone(), 30, "recipientPhone");
         String city = requiredText(request.city(), 60, "city");
         String addressLine = requiredText(request.addressLine(), 255, "addressLine");
+        BigDecimal latitude = requiredCoordinate(request.latitude(), -90, 90, "latitude");
+        BigDecimal longitude = requiredCoordinate(request.longitude(), -180, 180, "longitude");
         boolean isDefault = Boolean.TRUE.equals(request.isDefault()) || !customerAddressRepository.hasAny(userId);
         if (isDefault) {
             customerAddressRepository.clearDefaults(userId);
         }
         long addressId = customerAddressRepository.insert(
-                userId, label, recipientName, recipientPhone, city, addressLine, isDefault);
+                userId, label, recipientName, recipientPhone, city, addressLine, latitude, longitude, isDefault);
         return requireOwned(userId, addressId);
     }
 
@@ -87,12 +91,27 @@ public class CustomerAddressService {
         String addressLine = request.addressLine() == null
                 ? current.addressLine()
                 : requiredText(request.addressLine(), 255, "addressLine");
+        BigDecimal latitude = request.latitude() == null
+                ? current.latitude()
+                : requiredCoordinate(request.latitude(), -90, 90, "latitude");
+        BigDecimal longitude = request.longitude() == null
+                ? current.longitude()
+                : requiredCoordinate(request.longitude(), -180, 180, "longitude");
         boolean isDefault = request.isDefault() == null ? current.isDefault() : request.isDefault();
         if (isDefault) {
             customerAddressRepository.clearDefaults(userId);
         }
         int updated = customerAddressRepository.update(
-                userId, addressId, label, recipientName, recipientPhone, city, addressLine, isDefault);
+                userId,
+                addressId,
+                label,
+                recipientName,
+                recipientPhone,
+                city,
+                addressLine,
+                latitude,
+                longitude,
+                isDefault);
         if (updated != 1) {
             throw notFound();
         }
@@ -135,6 +154,15 @@ public class CustomerAddressService {
             throw badRequest("Invalid " + fieldName + ".");
         }
         return trimmed;
+    }
+
+    private static BigDecimal requiredCoordinate(BigDecimal value, int minimum, int maximum, String fieldName) {
+        if (value == null
+                || value.compareTo(BigDecimal.valueOf(minimum)) < 0
+                || value.compareTo(BigDecimal.valueOf(maximum)) > 0) {
+            throw badRequest("Invalid " + fieldName + ".");
+        }
+        return value.setScale(7, RoundingMode.HALF_UP);
     }
 
     private static void requirePositive(long value, String fieldName) {

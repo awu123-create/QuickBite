@@ -37,6 +37,8 @@ paths:
               recipientPhone: '13800001001'
               city: Shanghai
               addressLine: 88 West Nanjing Road, Apt 602
+              latitude: 31.2331
+              longitude: 121.4669
               isDefault: true
       responses:
         '201':
@@ -131,6 +133,8 @@ components:
         - recipientPhone
         - city
         - addressLine
+        - latitude
+        - longitude
         - isDefault
         - createdAt
         - updatedAt
@@ -148,6 +152,10 @@ components:
           type: string
         addressLine:
           type: string
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
         createdAt:
@@ -164,6 +172,8 @@ components:
         - recipientPhone
         - city
         - addressLine
+        - latitude
+        - longitude
       properties:
         label:
           type: string
@@ -185,6 +195,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
           description: 是否设为默认地址；省略时首个地址自动默认，其余为 false。
@@ -212,6 +226,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        latitude:
+          $ref: '#/components/schemas/Latitude'
+        longitude:
+          $ref: '#/components/schemas/Longitude'
         isDefault:
           type: boolean
     CustomerAddressResponse:

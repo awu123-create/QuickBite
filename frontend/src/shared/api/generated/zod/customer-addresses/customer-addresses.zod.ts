@@ -33,6 +33,12 @@ export const createCustomerAddressBodyCityMax = 60
 export const createCustomerAddressBodyAddressLineMin = 1
 export const createCustomerAddressBodyAddressLineMax = 255
 
+export const createCustomerAddressBodyLatitudeMin = -90
+export const createCustomerAddressBodyLatitudeMax = 90
+
+export const createCustomerAddressBodyLongitudeMin = -180
+export const createCustomerAddressBodyLongitudeMax = 180
+
 export const CreateCustomerAddressBody = zod.object({
   label: zod.string().min(createCustomerAddressBodyLabelMin).max(createCustomerAddressBodyLabelMax),
   recipientName: zod
@@ -48,6 +54,16 @@ export const CreateCustomerAddressBody = zod.object({
     .string()
     .min(createCustomerAddressBodyAddressLineMin)
     .max(createCustomerAddressBodyAddressLineMax),
+  latitude: zod
+    .number()
+    .min(createCustomerAddressBodyLatitudeMin)
+    .max(createCustomerAddressBodyLatitudeMax)
+    .describe('WGS84 纬度。'),
+  longitude: zod
+    .number()
+    .min(createCustomerAddressBodyLongitudeMin)
+    .max(createCustomerAddressBodyLongitudeMax)
+    .describe('WGS84 经度。'),
   isDefault: zod
     .boolean()
     .optional()
@@ -79,6 +95,12 @@ export const updateCustomerAddressBodyCityMax = 60
 export const updateCustomerAddressBodyAddressLineMin = 1
 export const updateCustomerAddressBodyAddressLineMax = 255
 
+export const updateCustomerAddressBodyLatitudeMin = -90
+export const updateCustomerAddressBodyLatitudeMax = 90
+
+export const updateCustomerAddressBodyLongitudeMin = -180
+export const updateCustomerAddressBodyLongitudeMax = 180
+
 export const UpdateCustomerAddressBody = zod
   .object({
     label: zod
@@ -106,6 +128,18 @@ export const UpdateCustomerAddressBody = zod
       .min(updateCustomerAddressBodyAddressLineMin)
       .max(updateCustomerAddressBodyAddressLineMax)
       .optional(),
+    latitude: zod
+      .number()
+      .min(updateCustomerAddressBodyLatitudeMin)
+      .max(updateCustomerAddressBodyLatitudeMax)
+      .optional()
+      .describe('WGS84 纬度。'),
+    longitude: zod
+      .number()
+      .min(updateCustomerAddressBodyLongitudeMin)
+      .max(updateCustomerAddressBodyLongitudeMax)
+      .optional()
+      .describe('WGS84 经度。'),
     isDefault: zod.boolean().optional(),
   })
   .describe('所有字段均可省略。')

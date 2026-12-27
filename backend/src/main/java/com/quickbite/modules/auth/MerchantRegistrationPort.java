@@ -1,5 +1,7 @@
 package com.quickbite.modules.auth;
 
+import java.math.BigDecimal;
+
 /**
  * 认证模块在商家自助注册事务中创建首店和商家授权的跨模块端口。
  *
@@ -15,6 +17,8 @@ public interface MerchantRegistrationPort {
      * @param name 门店名称
      * @param city 门店所在城市
      * @param address 门店街道地址
+     * @param latitude 门店 WGS84 纬度
+     * @param longitude 门店 WGS84 经度
      * @param phone 门店联系电话
      * @param openingHours 营业时间说明
      * @param cuisineType 菜系类型；未填写时为 {@code null}
@@ -26,6 +30,8 @@ public interface MerchantRegistrationPort {
             String name,
             String city,
             String address,
+            BigDecimal latitude,
+            BigDecimal longitude,
             String phone,
             String openingHours,
             String cuisineType,

@@ -112,6 +112,8 @@ public class CustomerOrderService {
                 address.recipientName(),
                 address.recipientPhone(),
                 deliveryAddress,
+                address.latitude(),
+                address.longitude(),
                 remark,
                 totalAmount);
         for (CartCheckoutItem item : cart.items()) {

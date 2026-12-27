@@ -146,6 +146,8 @@ describe('AuthPanel', () => {
     await wrapper.get('input[name="store-name"]').setValue('Test Kitchen')
     await wrapper.get('input[name="store-city"]').setValue('Shanghai')
     await wrapper.get('input[name="store-address"]').setValue('100 Test Road')
+    await wrapper.get('input[name="store-latitude"]').setValue('31.2304')
+    await wrapper.get('input[name="store-longitude"]').setValue('121.4737')
     await wrapper.get('input[name="store-phone"]').setValue('021-55502000')
     await wrapper.get('input[name="store-opening-hours"]').setValue('09:00-21:00')
     await wrapper.get('input[name="store-cuisine-type"]').setValue('Chinese')
@@ -163,6 +165,8 @@ describe('AuthPanel', () => {
       storeName: 'Test Kitchen',
       storeCity: 'Shanghai',
       storeAddress: '100 Test Road',
+      storeLatitude: 31.2304,
+      storeLongitude: 121.4737,
       storePhone: '021-55502000',
       storeOpeningHours: '09:00-21:00',
       storeCuisineType: 'Chinese',

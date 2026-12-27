@@ -12,6 +12,8 @@
  *
  * OpenAPI spec version: 0.5.0
  */
+import type { Latitude } from './latitude.ts'
+import type { Longitude } from './longitude.ts'
 import type { OrderStatus } from './orderStatus.ts'
 
 export interface TrackingSnapshot {
@@ -20,12 +22,20 @@ export interface TrackingSnapshot {
   status: OrderStatus
   /** 取餐门店名称，供真实地图组件展示。 */
   storeName: string
-  /** 取餐门店所在城市，后端发送给前端用于地理编码。 */
+  /** 取餐门店所在城市，用于地址文字展示。 */
   storeCity: string
-  /** 取餐门店街道地址，后端发送给前端用于地理编码。 */
+  /** 取餐门店街道地址，仅用于文字展示。 */
   storeAddress: string
-  /** 顾客收货地址，后端发送给前端用于地理编码与路线规划。 */
+  /** 取餐门店 WGS84 纬度。 */
+  storeLatitude: Latitude
+  /** 取餐门店 WGS84 经度。 */
+  storeLongitude: Longitude
+  /** 顾客收货地址快照，仅用于文字展示。 */
   deliveryAddress: string
+  /** 下单时收货地址快照 WGS84 纬度。 */
+  deliveryLatitude: Latitude
+  /** 下单时收货地址快照 WGS84 经度。 */
+  deliveryLongitude: Longitude
   /** @nullable */
   assignedAt?: string | null
   /** @nullable */

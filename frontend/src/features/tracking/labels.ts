@@ -21,7 +21,6 @@ export interface TrackingLabels {
   mapTitle: string
   storeLocation: string
   deliveryLocation: string
-  mapLoading: string
   mapFallback: string
   mapApproximate: string
   courierRoutePosition: string
@@ -56,8 +55,7 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
     mapTitle: 'Pickup and delivery route',
     storeLocation: 'Pickup location',
     deliveryLocation: 'Delivery address',
-    mapLoading: 'Locating the pickup and delivery addresses...',
-    mapFallback: 'The map could not locate these addresses. The route summary remains available.',
+    mapFallback: 'Map coordinates are unavailable. The route summary remains available.',
     mapApproximate: 'Courier marker is an estimate between pickup and delivery.',
     courierRoutePosition: 'Courier position estimate',
     assignedAt: 'Courier assigned',
@@ -89,8 +87,7 @@ export const trackingLabels: Record<Locale, TrackingLabels> = {
     mapTitle: '取餐与配送路线',
     storeLocation: '取餐位置',
     deliveryLocation: '收货地址',
-    mapLoading: '正在定位取餐点与收货地址...',
-    mapFallback: '地图暂时无法定位这些地址，仍可查看路线摘要。',
+    mapFallback: '地图坐标暂不可用，仍可查看路线摘要。',
     mapApproximate: '骑手标记为取餐点与收货点之间的估算位置。',
     courierRoutePosition: '骑手估算位置',
     assignedAt: '骑手已接单',

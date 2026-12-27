@@ -12,6 +12,8 @@
  *
  * OpenAPI spec version: 0.5.0
  */
+import type { Latitude } from './latitude.ts'
+import type { Longitude } from './longitude.ts'
 
 export interface CustomerAddress {
   addressId: number
@@ -20,6 +22,8 @@ export interface CustomerAddress {
   recipientPhone: string
   city: string
   addressLine: string
+  latitude: Latitude
+  longitude: Longitude
   isDefault: boolean
   createdAt: string
   updatedAt: string

@@ -80,7 +80,7 @@ SSE 接口直接返回 `text/event-stream`，不套 JSON 信封。普通 JSON �
 
 | 方法与路径 | 说明 | 成功状态 | 关键冲突 |
 |---|---|---|---|
-| `GET /api/orders/{orderId}/tracking` | 当前用户订单的履约快照，含 `orders.status`、`delivery` 三个时间戳、取餐与收货位置、是否可评价 | `200` | 非本人订单 `403` |
+| `GET /api/orders/{orderId}/tracking` | 当前用户订单的履约快照，含 `orders.status`、`delivery` 三个时间戳、取餐与收货坐标、是否可评价 | `200` | 非本人订单 `403` |
 | `GET /api/orders/{orderId}/tracking/event` | 当前用户订单 SSE 流 | `200 text/event-stream` | 非本人订单 `403` |
 | `POST /api/orders/{orderId}/reviews` | 送达后提交一次评价与晒图元数据 | `201` | 未送达、非本人、重复评价 `409` |
 

@@ -6,6 +6,7 @@
  * - 商家注册输入：email="merchant-new@quickbite.test"、fullName="Merchant Owner"、
  *   phone="13800002000"、
  *   storeName=" Test Kitchen "、storeCity="Shanghai"、storeAddress="100 Test Road"、
+ *   storeLatitude=31.2304、storeLongitude=121.4737、
  *   storePhone="021-55502000"、storeOpeningHours="09:00-21:00"、storeCuisineType="Chinese"、
  *   storeDescription="   "。
  * - 仓储模拟：existsByPhone=false，insert 返回 userId=42；密码编码器返回 "hashed-password"。
@@ -52,6 +53,7 @@ import com.quickbite.modules.auth.MerchantRegistrationPort;
 import com.quickbite.platform.session.SessionKeys;
 import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
+import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +66,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * 验证认证服务注册事务编排、凭证校验、Session 鉴权与 BCrypt 种子兼容性。
  */
 class AuthServiceTest {
+
+    private static final BigDecimal STORE_LATITUDE = new BigDecimal("31.2304000");
+    private static final BigDecimal STORE_LONGITUDE = new BigDecimal("121.4737000");
 
     private AppUserRepository appUserRepository;
     private PasswordEncoder passwordEncoder;
@@ -169,6 +174,8 @@ class AuthServiceTest {
                         "Test Kitchen",
                         "Shanghai",
                         "100 Test Road",
+                        STORE_LATITUDE,
+                        STORE_LONGITUDE,
                         "021-55502000",
                         "09:00-21:00",
                         "Chinese",
@@ -183,6 +190,8 @@ class AuthServiceTest {
                 " Test Kitchen ",
                 " Shanghai ",
                 " 100 Test Road ",
+                new BigDecimal("31.2304"),
+                new BigDecimal("121.4737"),
                 " 021-55502000 ",
                 " 09:00-21:00 ",
                 " Chinese ",
@@ -195,6 +204,8 @@ class AuthServiceTest {
                         "Test Kitchen",
                         "Shanghai",
                         "100 Test Road",
+                        STORE_LATITUDE,
+                        STORE_LONGITUDE,
                         "021-55502000",
                         "09:00-21:00",
                         "Chinese",
@@ -215,6 +226,8 @@ class AuthServiceTest {
                         " ",
                         "Shanghai",
                         "100 Test Road",
+                        new BigDecimal("31.2304"),
+                        new BigDecimal("121.4737"),
                         "021-55502000",
                         "09:00-21:00",
                         null,

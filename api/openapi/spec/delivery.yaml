@@ -654,6 +654,10 @@ components:
         - storeCity
         - storeAddress
         - deliveryAddress
+        - storeLatitude
+        - storeLongitude
+        - deliveryLatitude
+        - deliveryLongitude
         - canReview
         - reviewSubmitted
       properties:
@@ -670,13 +674,29 @@ components:
           description: 取餐门店名称，供真实地图组件展示。
         storeCity:
           type: string
-          description: 取餐门店所在城市，后端发送给前端用于地理编码。
+          description: 取餐门店所在城市，用于地址文字展示。
         storeAddress:
           type: string
-          description: 取餐门店街道地址，后端发送给前端用于地理编码。
+          description: 取餐门店街道地址，仅用于文字展示。
+        storeLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 取餐门店 WGS84 纬度。
+        storeLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 取餐门店 WGS84 经度。
         deliveryAddress:
           type: string
-          description: 顾客收货地址，后端发送给前端用于地理编码与路线规划。
+          description: 顾客收货地址快照，仅用于文字展示。
+        deliveryLatitude:
+          allOf:
+            - $ref: '#/components/schemas/Latitude'
+          description: 下单时收货地址快照 WGS84 纬度。
+        deliveryLongitude:
+          allOf:
+            - $ref: '#/components/schemas/Longitude'
+          description: 下单时收货地址快照 WGS84 经度。
         assignedAt:
           type: string
           format: date-time

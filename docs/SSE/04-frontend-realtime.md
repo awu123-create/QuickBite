@@ -69,19 +69,21 @@ sequenceDiagram
 
 ## 四、真实地图组件
 
-顾客订单页使用真实地图模块展示门店取餐点、收货点和骑手履约进度。后端不直接接入地图 SDK，只通过 `tracking` 快照发送位置与时间信息：
+顾客订单页使用 Leaflet + OpenStreetMap 标准栅格瓦片展示门店取餐点、收货点和骑手履约进度。该实现不依赖 WebGL，也不在浏览器调用外部地理编码服务。后端通过 `tracking` 快照直接发送持久化坐标与时间信息：
 
-- `storeName`、`storeCity`、`storeAddress` 表示取餐位置。
-- `deliveryAddress` 表示收货位置。
+- `storeLatitude`、`storeLongitude` 表示取餐门店 WGS84 坐标。
+- `deliveryLatitude`、`deliveryLongitude` 表示下单时收货地址快照坐标。
+- `storeName`、`storeCity`、`storeAddress`、`deliveryAddress` 仅用于地址文字展示。
 - `assignedAt`、`pickedUpAt`、`deliveredAt` 与 `orders.status` 表示当前履约阶段。
 
-前端地图模块负责对地址做地理编码、绘制路线并展示骑手标记：
+前端地图模块直接消费后端坐标、绘制路线并展示骑手估算标记：
 
 - 未分配骑手时只展示取餐点与收货点，不显示骑手标记。
 - 已分配但未取餐时，骑手标记位于取餐点。
-- 订单进入 `DELIVERING` 后，根据路线模块返回的预计时长、`pickedUpAt` 和当前时间更新骑手位置；地图路线或地址解析失败时回退为静态路线和明确的状态文本。
+- 订单进入 `DELIVERING` 后，前端根据取餐与收货坐标、`pickedUpAt` 和当前时间插值更新骑手标记；该估算位置仅在浏览器运行时存在，不写数据库。
 - 订单为 `DELIVERED` 时，骑手标记位于收货点。
-- 地图仅作履约进度可视化，不参与订单状态判定，也不伪称为实时 GPS 定位。
+- 坐标非法或缺失时保留栅格地图与路线文字摘要，并显示坐标不可用提示；不得退回外部门户 iframe 或地理编码请求。
+- 地图仅作履约进度可视化，不参与订单状态判定，也不伪称为实时 GPS 定位；骑手实时位置不持久化。
 - 标记动画需兼容 `prefers-reduced-motion`，减少动态效果偏好下使用静态位置更新。
 
 ## 五、双语与状态展示

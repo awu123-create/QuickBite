@@ -1,6 +1,7 @@
 package com.quickbite.modules.address.internal;
 
 import com.quickbite.platform.persistence.JdbcTime;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,6 +41,8 @@ public class CustomerAddressRepository {
                                recipient_phone,
                                city,
                                address_line,
+                               latitude,
+                               longitude,
                                is_default,
                                created_at,
                                updated_at
@@ -55,6 +58,8 @@ public class CustomerAddressRepository {
                         resultSet.getString("recipient_phone"),
                         resultSet.getString("city"),
                         resultSet.getString("address_line"),
+                        resultSet.getBigDecimal("latitude"),
+                        resultSet.getBigDecimal("longitude"),
                         resultSet.getBoolean("is_default"),
                         JdbcTime.instant(resultSet, "created_at"),
                         JdbcTime.instant(resultSet, "updated_at")))
@@ -78,6 +83,8 @@ public class CustomerAddressRepository {
                                recipient_phone,
                                city,
                                address_line,
+                               latitude,
+                               longitude,
                                is_default,
                                created_at,
                                updated_at
@@ -94,6 +101,8 @@ public class CustomerAddressRepository {
                         resultSet.getString("recipient_phone"),
                         resultSet.getString("city"),
                         resultSet.getString("address_line"),
+                        resultSet.getBigDecimal("latitude"),
+                        resultSet.getBigDecimal("longitude"),
                         resultSet.getBoolean("is_default"),
                         JdbcTime.instant(resultSet, "created_at"),
                         JdbcTime.instant(resultSet, "updated_at")))
@@ -142,6 +151,8 @@ public class CustomerAddressRepository {
      * @param recipientPhone 收货人电话
      * @param city 城市
      * @param addressLine 街道地址
+     * @param latitude WGS84 纬度
+     * @param longitude WGS84 经度
      * @param isDefault 是否默认
      * @return 数据库生成的地址 ID
      */
@@ -152,6 +163,8 @@ public class CustomerAddressRepository {
             String recipientPhone,
             String city,
             String addressLine,
+            BigDecimal latitude,
+            BigDecimal longitude,
             boolean isDefault) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         int inserted = jdbcClient
@@ -159,11 +172,11 @@ public class CustomerAddressRepository {
                         """
                         INSERT INTO customer_address (
                             user_id, label, recipient_name, recipient_phone, city,
-                            address_line, is_default, created_at, updated_at
+                            address_line, latitude, longitude, is_default, created_at, updated_at
                         )
                         VALUES (
                             :userId, :label, :recipientName, :recipientPhone, :city,
-                            :addressLine, :isDefault, NOW(), NOW()
+                            :addressLine, :latitude, :longitude, :isDefault, NOW(), NOW()
                         )
                         """)
                 .param("userId", userId)
@@ -172,6 +185,8 @@ public class CustomerAddressRepository {
                 .param("recipientPhone", recipientPhone)
                 .param("city", city)
                 .param("addressLine", addressLine)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
                 .param("isDefault", isDefault ? 1 : 0)
                 .update(keyHolder, "address_id");
         if (inserted != 1) {
@@ -191,6 +206,8 @@ public class CustomerAddressRepository {
      * @param recipientPhone 收货人电话
      * @param city 城市
      * @param addressLine 街道地址
+     * @param latitude WGS84 纬度
+     * @param longitude WGS84 经度
      * @param isDefault 是否默认
      * @return 受影响行数，正常为 1
      */
@@ -202,6 +219,8 @@ public class CustomerAddressRepository {
             String recipientPhone,
             String city,
             String addressLine,
+            BigDecimal latitude,
+            BigDecimal longitude,
             boolean isDefault) {
         return jdbcClient
                 .sql(
@@ -212,6 +231,8 @@ public class CustomerAddressRepository {
                                recipient_phone = :recipientPhone,
                                city = :city,
                                address_line = :addressLine,
+                               latitude = :latitude,
+                               longitude = :longitude,
                                is_default = :isDefault,
                                updated_at = NOW()
                          WHERE user_id = :userId
@@ -224,6 +245,8 @@ public class CustomerAddressRepository {
                 .param("recipientPhone", recipientPhone)
                 .param("city", city)
                 .param("addressLine", addressLine)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
                 .param("isDefault", isDefault ? 1 : 0)
                 .update();
     }

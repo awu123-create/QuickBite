@@ -2,7 +2,8 @@
  * 测试数据：
  * - V4 种子顾客 1 最新订单为 1010（READY，总额 50.00，两件菜品），门店为 QuickBite Central Kitchen。
  * - 同一事务新增一笔顾客 1 的 PENDING_PAYMENT 订单，总额 36.00，并写入数量为 2 的一条订单明细。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ * - 新订单收货坐标快照固定为 31.2331000/121.4669000。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V6）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
  * - 种子查询返回订单 1010，并正确映射门店、状态、金额、件数与付款/创建时间。
@@ -76,13 +77,14 @@ class CustomerOrderListIntegrationTest {
                         """
                         INSERT INTO orders (
                             user_id, store_id, address_id, status, contact_name,
-                            contact_phone, delivery_address, remark, total_amount,
-                            payment_method, paid_at, created_at, updated_at
+                            contact_phone, delivery_address, delivery_latitude,
+                            delivery_longitude, remark, total_amount, payment_method,
+                            paid_at, created_at, updated_at
                         )
                         VALUES (
                             1, 1, 1, 'PENDING_PAYMENT', 'Alex Morgan',
                             '13800001001', '88 West Nanjing Road, Apt 602, Shanghai',
-                            NULL, 36.00, NULL, NULL, NOW(), NOW()
+                            31.2331000, 121.4669000, NULL, 36.00, NULL, NULL, NOW(), NOW()
                         )
                         """)
                 .update(keyHolder, "order_id");
