@@ -1,0 +1,206 @@
+paths:
+  /api/files:
+    post:
+      tags:
+        - Media
+      summary: 上传受控媒体图片
+      description: |
+        经营销品图片用途 `MENU_ITEM` 上传时，当前会话必须为商家且拥有 `storeId`
+        对应门店授权；该路径写入 `quickbite-media/items/{storeId}/` 前缀。
+        评价晒图用途 `REVIEW` 要求当前会话为顾客，并写入
+        `quickbite-media/reviews/` 前缀。
+
+        单张文件最大 5 MB，只接受实际文件签名匹配的 JPEG、PNG、WebP；
+        伪造 `Content-Type`、SVG、GIF 与其他内容返回 `400`。上传成功后返回
+        可写入菜单或评价元数据的对象路径，以及浏览器可直接访问的同源 URL。
+      operationId: uploadFile
+      parameters:
+        - name: purpose
+          in: query
+          required: true
+          description: 媒体用途；菜品图片还需提交授权门店 `storeId`。
+          schema:
+            $ref: '#/components/schemas/MediaPurpose'
+        - name: storeId
+          in: query
+          required: false
+          description: 菜品图片所属授权门店 ID；`MENU_ITEM` 时必填。
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 单张不超过 5 MB 的 JPEG、PNG 或 WebP 图片。
+      responses:
+        '201':
+          description: 已写入 MinIO 的受控图片
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileUploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/files/items/{storeId}/{fileName}:
+    get:
+      security: []
+      tags:
+        - Media
+      summary: 读取门店菜品图片
+      description: 无名鉴权读取受控菜品前缀图片，文件名只允许上传接口生成的 JPEG、PNG、WebP。
+      operationId: getMenuItemImage
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: fileName
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 105
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,100}\.(jpg|png|webp)$'
+      responses:
+        '200':
+          description: 图片二进制内容
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/files/reviews/{year}/{month}/{fileName}:
+    get:
+      security: []
+      tags:
+        - Media
+      summary: 读取评价晒图
+      description: 无名鉴权读取受控评价前缀图片，文件名只允许上传接口生成的 JPEG、PNG、WebP。
+      operationId: getReviewImage
+      parameters:
+        - name: year
+          in: path
+          required: true
+          description: 评价图片归档的四位年份。
+          schema:
+            type: string
+            pattern: '^\d{4}$'
+        - name: month
+          in: path
+          required: true
+          description: 评价图片归档的两位月份。
+          schema:
+            type: string
+            pattern: '^(0[1-9]|1[0-2])$'
+        - name: fileName
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 105
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,100}\.(jpg|png|webp)$'
+      responses:
+        '200':
+          description: 图片二进制内容
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    MediaPurpose:
+      type: string
+      description: 同一上传入口允许的受控媒体用途。
+      enum:
+        - MENU_ITEM
+        - REVIEW
+    FileUpload:
+      type: object
+      required:
+        - path
+        - url
+        - contentType
+        - size
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: quickbite-media/items/1/7c9e6679-7425-40de-944b-e07fc1f90ae7.jpg
+          description: 写入 `menu_item.image_url` 或 `review_image.image_url` 的受控路径。
+        url:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: /api/files/items/1/7c9e6679-7425-40de-944b-e07fc1f90ae7.jpg
+          description: 浏览器可直接访问的同源图片 URL。
+        contentType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/webp
+          description: 按实际文件签名识别出的 MIME 类型。
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5242880
+          description: 图片实际字节数。
+    FileUploadResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/FileUpload'

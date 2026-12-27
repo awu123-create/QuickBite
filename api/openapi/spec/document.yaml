@@ -39,6 +39,10 @@ tags:
     description: 当前顾客的订单列表、两步锁单、付款与未付取消
   - name: Reviews
     description: 送达后的订单评价与多图晒图
+  - name: Media
+    description: 商家菜品图片与顾客评价晒图上传及同源读取
+  - name: Merchant Menu
+    description: 当前授权门店的分类与菜品管理
 components:
   securitySchemes:
     cookieAuth:
