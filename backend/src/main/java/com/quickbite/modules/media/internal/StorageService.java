@@ -9,6 +9,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -40,17 +41,12 @@ class StorageService {
      * @return 受控路径、访问 URL、实际 MIME 类型与大小
      */
     FileUploadView storeMenuImage(long storeId, MultipartFile file) {
-        ValidatedImage validated = validateImage(file);
-        ImageFormat format = validated.format();
-        byte[] content = validated.content();
-        String fileName = UUID.randomUUID() + "." + format.extension();
-        String objectKey = referencePolicy.menuItemObjectKey(storeId, fileName);
-        putObject(objectKey, content, format.contentType());
-        return new FileUploadView(
-                referencePolicy.menuItemPath(storeId, fileName),
-                referencePolicy.menuItemUrl(storeId, fileName),
-                format.contentType(),
-                content.length);
+        return storeImage(
+                file,
+                fileName -> new UploadLocation(
+                        referencePolicy.menuItemObjectKey(storeId, fileName),
+                        referencePolicy.menuItemPath(storeId, fileName),
+                        referencePolicy.menuItemUrl(storeId, fileName)));
     }
 
     /**
@@ -60,20 +56,15 @@ class StorageService {
      * @return 受控路径、访问 URL、实际 MIME 类型与大小
      */
     FileUploadView storeReviewImage(MultipartFile file) {
-        ValidatedImage validated = validateImage(file);
-        ImageFormat format = validated.format();
-        byte[] content = validated.content();
-        String fileName = UUID.randomUUID() + "." + format.extension();
         YearMonth archiveMonth = YearMonth.now(ZoneId.of("Asia/Shanghai"));
         String year = "%04d".formatted(archiveMonth.getYear());
         String month = "%02d".formatted(archiveMonth.getMonthValue());
-        String objectKey = referencePolicy.reviewImageObjectKey(year, month, fileName);
-        putObject(objectKey, content, format.contentType());
-        return new FileUploadView(
-                referencePolicy.reviewImagePath(year, month, fileName),
-                referencePolicy.reviewImageUrl(year, month, fileName),
-                format.contentType(),
-                content.length);
+        return storeImage(
+                file,
+                fileName -> new UploadLocation(
+                        referencePolicy.reviewImageObjectKey(year, month, fileName),
+                        referencePolicy.reviewImagePath(year, month, fileName),
+                        referencePolicy.reviewImageUrl(year, month, fileName)));
     }
 
     /**
@@ -125,6 +116,15 @@ class StorageService {
         } catch (IOException exception) {
             throw MediaException.badRequest("Image file could not be read.");
         }
+    }
+
+    private FileUploadView storeImage(MultipartFile file, Function<String, UploadLocation> locationFactory) {
+        ValidatedImage validated = validateImage(file);
+        ImageFormat format = validated.format();
+        byte[] content = validated.content();
+        UploadLocation location = locationFactory.apply(UUID.randomUUID() + "." + format.extension());
+        putObject(location.objectKey(), content, format.contentType());
+        return new FileUploadView(location.path(), location.url(), format.contentType(), content.length);
     }
 
     private static ImageFormat detectImageFormat(byte[] content) {
@@ -217,4 +217,6 @@ class StorageService {
             return format;
         }
     }
+
+    private record UploadLocation(String objectKey, String path, String url) {}
 }
