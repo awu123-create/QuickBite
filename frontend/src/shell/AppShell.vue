@@ -4,7 +4,7 @@ import { locale, setLocale, t } from '@/shared/i18n'
 import { QbBadge } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { useQueryClient } from '@tanstack/vue-query'
-import { ClipboardList, House, LogIn, LogOut, Store, Truck } from '@lucide/vue'
+import { ClipboardList, House, LogIn, LogOut, Store, Truck, UtensilsCrossed } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -24,7 +24,10 @@ const roleLabel = computed(() => {
 const workspaceLinks = computed(() => {
   if (!user.value) return []
   if (user.value.role === UserRole.MERCHANT) {
-    return [{ label: t.value.merchantOrders, to: '/merchant/orders', icon: Store }]
+    return [
+      { label: t.value.merchantOrders, to: '/merchant/orders', icon: Store },
+      { label: t.value.merchantMenu, to: '/merchant/menu', icon: UtensilsCrossed },
+    ]
   }
   if (user.value.role === UserRole.COURIER) {
     return [{ label: t.value.courierWorkspace, to: '/courier', icon: Truck }]

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ApiRequestError } from '@/shared/api/request'
 import type { StoreMenuItem } from '@/shared/api/generated/models'
-import { formatMoney } from '@/shared/format'
+import { formatMoney, mediaUrl } from '@/shared/format'
 import { locale } from '@/shared/i18n'
 import { QbBadge, QbState } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
@@ -17,6 +17,7 @@ import {
   ReceiptText,
   ShoppingBag,
   Store,
+  UtensilsCrossed,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { removeCartItemCommand, saveCartItemCommand } from '../commands'
@@ -33,11 +34,14 @@ const emit = defineEmits<{
 
 const labels = computed(() => orderingLabels[locale.value])
 const queryClient = useQueryClient()
+const menuPanelElement = ref<HTMLElement | null>(null)
 const storeIdRef = computed(() => props.storeId)
 const menuQuery = useStoreMenuQuery(storeIdRef)
 const cartQuery = useCartQuery(storeIdRef)
 const busyItemId = ref<number | null>(null)
 const actionError = ref('')
+const activeCategoryId = ref<number | null>(null)
+const failedImagePaths = ref(new Set<string>())
 
 const menu = computed(() => menuQuery.data.value ?? null)
 const cart = computed(() => cartQuery.data.value ?? null)
@@ -113,6 +117,25 @@ function stepFromCart(itemId: number, currentQuantity: number, delta: number): v
 function goCheckout(): void {
   if (props.storeId !== null && canCheckout.value) emit('checkout', props.storeId)
 }
+
+function itemImageUrl(item: StoreMenuItem): string | null {
+  if (!item.imageUrl || failedImagePaths.value.has(item.imageUrl)) return null
+  return mediaUrl(item.imageUrl)
+}
+
+function markImageFailed(path: string | null | undefined): void {
+  if (path) failedImagePaths.value.add(path)
+}
+
+function scrollToCategory(categoryId: number): void {
+  activeCategoryId.value = categoryId
+  const target = menuPanelElement.value?.querySelector(`[data-category-id="${categoryId}"]`)
+  if (!(target instanceof HTMLElement)) return
+  target.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'start',
+  })
+}
 </script>
 
 <template>
@@ -164,7 +187,7 @@ function goCheckout(): void {
     </div>
 
     <div v-else class="qb-store-ordering__layout">
-      <section class="qb-menu-panel" :aria-label="labels.store.menuTitle">
+      <section ref="menuPanelElement" class="qb-menu-panel" :aria-label="labels.store.menuTitle">
         <header class="qb-menu-panel__header">
           <div>
             <h2>{{ labels.store.menuTitle }}</h2>
@@ -172,6 +195,30 @@ function goCheckout(): void {
           </div>
           <Store :size="20" aria-hidden="true" />
         </header>
+
+        <nav
+          v-if="categoryGroups.length > 1"
+          class="qb-menu-category-nav"
+          :aria-label="labels.store.menuTitle"
+        >
+          <Button
+            v-for="category in categoryGroups"
+            :key="category.categoryId"
+            type="button"
+            class="qb-menu-category-chip"
+            :data-active="
+              (activeCategoryId ?? categoryGroups[0]?.categoryId) === category.categoryId
+                ? 'true'
+                : undefined
+            "
+            :aria-pressed="
+              (activeCategoryId ?? categoryGroups[0]?.categoryId) === category.categoryId
+            "
+            @click="scrollToCategory(category.categoryId)"
+          >
+            {{ category.name }}
+          </Button>
+        </nav>
 
         <div v-if="categoryGroups.length === 0" class="qb-inline-state">
           <QbState
@@ -185,6 +232,7 @@ function goCheckout(): void {
           v-for="category in categoryGroups"
           :key="category.categoryId"
           class="qb-menu-category"
+          :data-category-id="category.categoryId"
         >
           <h3>{{ category.name }}</h3>
           <div class="qb-menu-list">
@@ -194,6 +242,16 @@ function goCheckout(): void {
               class="qb-menu-item"
               :data-item-id="item.itemId"
             >
+              <div class="qb-menu-item__media">
+                <img
+                  v-if="itemImageUrl(item)"
+                  :src="itemImageUrl(item) ?? undefined"
+                  :alt="item.name"
+                  loading="lazy"
+                  @error="markImageFailed(item.imageUrl)"
+                />
+                <UtensilsCrossed v-else :size="21" aria-hidden="true" />
+              </div>
               <div class="qb-menu-item__copy">
                 <div class="qb-menu-item__title">
                   <h4>{{ item.name }}</h4>
@@ -378,6 +436,26 @@ function goCheckout(): void {
         </Button>
       </aside>
     </div>
+
+    <div v-if="cart && cart.items.length > 0" class="qb-mobile-cart-bar">
+      <span class="qb-mobile-cart-bar__icon" aria-hidden="true">
+        <ShoppingBag :size="20" />
+        <strong>{{ cart.totalQuantity }}</strong>
+      </span>
+      <span class="qb-mobile-cart-bar__total">
+        <small>{{ labels.store.subtotal }}</small>
+        <strong>{{ formatMoney(cart.subtotal, locale) }}</strong>
+      </span>
+      <Button
+        type="button"
+        class="qb-mobile-cart-bar__action"
+        :disabled="!canCheckout"
+        @click="goCheckout"
+      >
+        <span>{{ labels.store.checkout }}</span>
+        <ArrowRight :size="16" aria-hidden="true" />
+      </Button>
+    </div>
   </section>
 </template>
 
@@ -458,8 +536,38 @@ function goCheckout(): void {
   line-height: 1.55;
 }
 
+.qb-menu-category-nav {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.75rem 0 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.qb-menu-category-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.qb-menu-category-chip {
+  flex: 0 0 auto;
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  border-color: #dce4de;
+  border-radius: 999px;
+  background: #f5f7f5;
+  color: #52675c;
+  font-size: 0.75rem;
+}
+
+.qb-menu-category-chip[data-active='true'] {
+  border-color: #f0c400;
+  background: #ffe16b;
+  color: #20251f;
+}
+
 .qb-menu-category {
   padding-top: 1rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .qb-menu-category + .qb-menu-category {
@@ -491,7 +599,27 @@ function goCheckout(): void {
   border-top: 1px solid #edf1ee;
 }
 
+.qb-menu-item__media {
+  display: grid;
+  flex: 0 0 5rem;
+  place-items: center;
+  align-self: flex-start;
+  width: 5rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: calc(var(--ui-radius) - 0.1rem);
+  background: #e8f0ea;
+  color: #7b8f83;
+}
+
+.qb-menu-item__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .qb-menu-item__copy {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -671,6 +799,10 @@ function goCheckout(): void {
   width: 100%;
 }
 
+.qb-mobile-cart-bar {
+  display: none;
+}
+
 @media (max-width: 899px) {
   .qb-store-ordering__layout {
     grid-template-columns: 1fr;
@@ -678,6 +810,89 @@ function goCheckout(): void {
 
   .qb-cart-panel {
     position: static;
+  }
+
+  .qb-store-ordering {
+    padding-bottom: 4.75rem;
+  }
+
+  .qb-mobile-cart-bar {
+    position: sticky;
+    bottom: 0.65rem;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0.6rem;
+    border: 1px solid #303632;
+    border-radius: var(--ui-radius);
+    background: #202522;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgb(20 33 28 / 22%);
+  }
+
+  .qb-mobile-cart-bar__icon {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.45rem;
+    height: 2.45rem;
+    border-radius: var(--ui-radius);
+    background: #303632;
+    color: #ffe16b;
+  }
+
+  .qb-mobile-cart-bar__icon strong {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding-inline: 0.2rem;
+    border: 2px solid #202522;
+    border-radius: 999px;
+    background: #ff5a36;
+    color: #ffffff;
+    font-size: 0.62rem;
+    line-height: 1;
+  }
+
+  .qb-mobile-cart-bar__total {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 0.08rem;
+    min-width: 0;
+  }
+
+  .qb-mobile-cart-bar__total small {
+    color: #b9c3bc;
+    font-size: 0.66rem;
+  }
+
+  .qb-mobile-cart-bar__total strong {
+    overflow: hidden;
+    color: #ffe16b;
+    font-size: 0.92rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .qb-mobile-cart-bar__action {
+    flex: 0 0 auto;
+    min-height: 2.55rem;
+    padding: 0.45rem 0.7rem;
+    border-color: #ffd100;
+    background: #ffd100;
+    color: #20251f;
+    font-size: 0.78rem;
+    font-weight: 750;
+  }
+
+  .qb-mobile-cart-bar__action:disabled {
+    opacity: 0.48;
   }
 }
 

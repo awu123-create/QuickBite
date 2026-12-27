@@ -25,6 +25,11 @@ export function createAppRouter(history?: RouterHistory): Router {
             component: () => import('@/pages/merchant/MerchantOrdersPage.vue'),
           },
           {
+            path: 'merchant/menu',
+            name: 'merchant-menu',
+            component: () => import('@/pages/merchant/MerchantMenuPage.vue'),
+          },
+          {
             path: 'courier',
             name: 'courier',
             component: () => import('@/pages/courier/CourierPage.vue'),

@@ -1,10 +1,12 @@
 /*
  * 测试数据：
- * - 门店 1 营业中，分类 7 Rice Bowls 含可售 Herb Chicken Rice 32.00。
+ * - 门店 1 营业中，分类 7 Rice Bowls 含可售 Herb Chicken Rice 32.00，受控图片路径
+ *   quickbite-media/items/1/herb-chicken-rice.jpg。
  * - 初始门店购物车为空；PUT /api/cart/items/1 quantity=1 后返回该菜品 1 件、小计 32.00。
  *
  * 期望结果：
- * - 页面加载菜单和本店购物车；加入菜品后显示数量与 32.00 小计。
+ * - 页面加载菜单和本店购物车，菜品图片显示为 /api/files/items/1/herb-chicken-rice.jpg；
+ *   加入菜品后显示数量与 32.00 小计。
  * - 请求体为 `{"quantity":1}`，结算按钮发出 checkout [1]。
  * - 共运行 1 个测试，期望 1 个通过。
  *
@@ -38,7 +40,7 @@ const menu: StoreMenu = {
       name: 'Herb Chicken Rice',
       description: 'Roasted chicken and rice.',
       price: 32,
-      imageUrl: null,
+      imageUrl: 'quickbite-media/items/1/herb-chicken-rice.jpg',
       isAvailable: true,
     },
   ],
@@ -110,6 +112,9 @@ describe('StoreOrderingWorkbench', () => {
     })
 
     await vi.waitFor(() => expect(wrapper.text()).toContain('Herb Chicken Rice'))
+    expect(wrapper.get('.qb-menu-item__media img').attributes('src')).toBe(
+      '/api/files/items/1/herb-chicken-rice.jpg',
+    )
     const addButton = wrapper
       .get('[data-item-id="1"]')
       .findAll('button')
