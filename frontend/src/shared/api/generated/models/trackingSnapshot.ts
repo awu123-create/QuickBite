@@ -18,13 +18,13 @@ export interface TrackingSnapshot {
   orderId: number
   storeId: number
   status: OrderStatus
-  /** 取餐门店名称，供真实地图组件展示。 */
+  /** 取餐门店名称，供追踪页展示。 */
   storeName: string
-  /** 取餐门店所在城市，后端发送给前端用于地理编码。 */
+  /** 取餐门店所在城市，用于路线摘要展示。 */
   storeCity: string
-  /** 取餐门店街道地址，后端发送给前端用于地理编码。 */
+  /** 取餐门店街道地址，用于路线摘要展示。 */
   storeAddress: string
-  /** 顾客收货地址，后端发送给前端用于地理编码与路线规划。 */
+  /** 顾客收货地址，用于路线摘要展示。 */
   deliveryAddress: string
   /** @nullable */
   assignedAt?: string | null

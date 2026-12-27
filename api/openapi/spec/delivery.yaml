@@ -341,7 +341,7 @@ paths:
       summary: 订阅顾客订单 SSE
       description: |
         仅订单所有者可订阅。连接建立后先发送 `connected`；订单状态变化后推送
-        `order-status`，客户端结合 REST 快照刷新进度条和真实地图组件。
+        `order-status`，客户端结合 REST 快照刷新进度条和 SVG 模拟配送进度。
       operationId: streamOrderTracking
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -667,16 +667,16 @@ components:
           $ref: '#/components/schemas/OrderStatus'
         storeName:
           type: string
-          description: 取餐门店名称，供真实地图组件展示。
+          description: 取餐门店名称，供追踪页展示。
         storeCity:
           type: string
-          description: 取餐门店所在城市，后端发送给前端用于地理编码。
+          description: 取餐门店所在城市，用于路线摘要展示。
         storeAddress:
           type: string
-          description: 取餐门店街道地址，后端发送给前端用于地理编码。
+          description: 取餐门店街道地址，用于路线摘要展示。
         deliveryAddress:
           type: string
-          description: 顾客收货地址，后端发送给前端用于地理编码与路线规划。
+          description: 顾客收货地址，用于路线摘要展示。
         assignedAt:
           type: string
           format: date-time

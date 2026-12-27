@@ -10,7 +10,7 @@
 
 - **商家端 `/merchant/orders`**：按授权 `storeId` 查看已付款订单，接单备餐并标记出餐。
 - **骑手端 `/courier`**：修改车型、切换听单状态、实时监听待抢配送池、原子抢单、取餐和确认送达。
-- **顾客端 `/orders/:id`**：实时查看订单状态、骑手配送进度和真实地图组件展示的取送位置，送达后提交星级文字评价与多张晒图。
+- **顾客端 `/orders/:id`**：实时查看订单状态、骑手配送进度和模拟 SVG 骑手小地图，送达后提交星级文字评价与多张晒图。
 - **后端模块**：`MerchantOrderController`、`CourierController`、`OrderTrackingController`、`ReviewController`、`SseNotificationListener`、`SseHub`。其中 `OrderTrackingController` 为新增模块，由成员 3 独立维护。
 - **主责写入**：`courier`、`delivery`、`review`、`review_image`，并在 `PAID` 之后的履约事务内条件推进 `orders.status` 与 `orders.updated_at`。
 - **只读依赖**：`orders`、`order_item`、`store`、`menu_item`、`app_user`、`merchant_store` 等；读取不得越权，且商家接口必须校验 `merchant_store`。
@@ -19,7 +19,7 @@
 
 - 不处理未支付锁单、收银台付款和未支付订单取消；`PAID` 及之前的状态由成员 2 负责。
 - 不新增 `delivery.status` 第二套状态枚举，履约进度统一由 `orders.status` 与 `delivery` 时间戳表达。
-- 后端不接入地图 SDK 或实时 GPS 服务；后端只返回门店与收货地址等位置信息，前端使用真实地图模块完成地理编码、路线展示和骑手进度动画。
+- 后端不接入地图 SDK、地理编码或实时 GPS 服务；前端仅用 SVG 折线路径模拟门店到收货地址的配送进度。
 - 不在 MySQL 中保存图片二进制，也不写入应用服务器本地磁盘；图片统一经 MinIO 保存路径元信息。
 - 不实现跨实例事件总线。当前部署为单 Spring Boot 实例，`SseHub` 使用进程内连接表；多实例部署与 Redis Pub/Sub 不在本项目范围内。
 - 不在 Web 页面展示裸 SQL 或课程题型编号。
