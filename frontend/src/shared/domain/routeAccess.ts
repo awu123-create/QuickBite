@@ -30,7 +30,7 @@ export function defaultRouteForRole(role: UserRole): string {
 
 export function canRoleAccessPath(role: UserRole, path: string): boolean {
   const pathname = pathnameOf(path)
-  if (pathname === '/' || pathname === '/health') return true
+  if (pathname === '/' || pathname === '/health' || pathname === '/profile') return true
 
   if (role === UserRole.CUSTOMER) {
     return (

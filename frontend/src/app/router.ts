@@ -20,6 +20,11 @@ export function createAppRouter(history?: RouterHistory): Router {
             component: () => import('@/pages/auth/LoginPage.vue'),
           },
           {
+            path: 'profile',
+            name: 'profile',
+            component: () => import('@/pages/profile/ProfilePage.vue'),
+          },
+          {
             path: 'merchant/orders',
             name: 'merchant-orders',
             component: () => import('@/pages/merchant/MerchantOrdersPage.vue'),

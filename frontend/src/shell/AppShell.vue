@@ -4,7 +4,16 @@ import { locale, setLocale, t } from '@/shared/i18n'
 import { QbBadge } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { useQueryClient } from '@tanstack/vue-query'
-import { ClipboardList, House, LogIn, LogOut, Store, Truck, UtensilsCrossed } from '@lucide/vue'
+import {
+  ClipboardList,
+  House,
+  LogIn,
+  LogOut,
+  Store,
+  Truck,
+  UserRound,
+  UtensilsCrossed,
+} from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -23,17 +32,19 @@ const roleLabel = computed(() => {
 
 const workspaceLinks = computed(() => {
   if (!user.value) return []
+  const profileLink = { label: t.value.profile, to: '/profile', icon: UserRound }
   if (user.value.role === UserRole.MERCHANT) {
     return [
       { label: t.value.merchantOrders, to: '/merchant/orders', icon: ClipboardList },
       { label: t.value.merchantMenu, to: '/merchant/menu', icon: UtensilsCrossed },
       { label: t.value.merchantStores, to: '/merchant/stores', icon: Store },
+      profileLink,
     ]
   }
   if (user.value.role === UserRole.COURIER) {
-    return [{ label: t.value.courierWorkspace, to: '/courier', icon: Truck }]
+    return [{ label: t.value.courierWorkspace, to: '/courier', icon: Truck }, profileLink]
   }
-  return [{ label: t.value.customerOrders, to: '/orders', icon: ClipboardList }]
+  return [{ label: t.value.customerOrders, to: '/orders', icon: ClipboardList }, profileLink]
 })
 
 async function signOut(): Promise<void> {

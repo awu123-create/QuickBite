@@ -45,4 +45,10 @@ describe('post-login route access', () => {
       '/merchant/stores',
     )
   })
+
+  it('keeps the profile redirect for every role', () => {
+    expect(resolvePostLoginDestination({ role: UserRole.CUSTOMER }, '/profile')).toBe('/profile')
+    expect(resolvePostLoginDestination({ role: UserRole.MERCHANT }, '/profile')).toBe('/profile')
+    expect(resolvePostLoginDestination({ role: UserRole.COURIER }, '/profile')).toBe('/profile')
+  })
 })

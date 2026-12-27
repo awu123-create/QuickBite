@@ -6,6 +6,7 @@ export interface MessageTexts {
   navigation: string
   home: string
   customerOrders: string
+  profile: string
   merchantOrders: string
   merchantMenu: string
   merchantStores: string
@@ -42,6 +43,7 @@ export const messages: MessageDictionary = {
     navigation: 'Primary navigation',
     home: 'Home',
     customerOrders: 'My orders',
+    profile: 'Profile',
     merchantOrders: 'Merchant orders',
     merchantMenu: 'Merchant menu',
     merchantStores: 'Merchant stores',
@@ -74,6 +76,7 @@ export const messages: MessageDictionary = {
     navigation: '主导航',
     home: '首页',
     customerOrders: '我的订单',
+    profile: '个人资料',
     merchantOrders: '商家订单',
     merchantMenu: '商家菜单',
     merchantStores: '商家门店',
