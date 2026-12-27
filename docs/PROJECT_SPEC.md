@@ -44,7 +44,7 @@
 | **Authentication** | `BCrypt` + Spring `HttpSession` (`HttpOnly; SameSite=Lax` Cookie) | Automatically carried by both `fetch` requests and native browser `EventSource` over same-origin proxy |
 | **Events & Real-Time** | Spring `ApplicationEvent` + `SseEmitter` + Native `EventSource` | Transactions publish domain events; `@TransactionalEventListener(AFTER_COMMIT)` pushes refresh signals to order/delivery views |
 | **Relational DB** | MySQL 8.4 LTS (Docker `mysql:8.4`, `InnoDB`, `utf8mb4`) | Stores 13 3NF-normalized business tables, `VARCHAR(32) + CHECK` constraints, and media URL keys; native `INTERSECT` / `EXCEPT` |
-| **Object Storage** | MinIO (Docker `minio/minio` + `minio/mc` auto-bucket init) | Stateless S3-compatible object storage for merchant dish images and multi-photo customer reviews |
+| **Object Storage** | MinIO (Docker `cgr.dev/chainguard/minio`; backend creates the configured bucket on first upload) | Stateless S3-compatible object storage for merchant dish images and multi-photo customer reviews |
 | **Modeling & Ops** | Navicat Data Modeler + Docker Compose | Forward-engineered LDM / PDM diagrams and 3-part MySQL DDL; one-command startup for `mysql:8.4` and `minio` |
 
 ---

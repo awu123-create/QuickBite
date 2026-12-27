@@ -1,5 +1,6 @@
 package com.quickbite.modules.review.internal;
 
+import com.quickbite.modules.media.MediaReferencePolicy;
 import com.quickbite.modules.order.OrderStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,19 +16,23 @@ public class ReviewService {
 
     private static final int MAX_IMAGES = 6;
     private static final int MAX_COMMENT_LENGTH = 500;
-    private static final int MAX_IMAGE_URL_LENGTH = 255;
-    private static final String REVIEW_IMAGE_PREFIX = "quickbite-media/reviews/";
 
     private final ReviewRepository reviewRepository;
     private final ReviewOrderQueryRepository reviewOrderQueryRepository;
+    private final MediaReferencePolicy mediaReferencePolicy;
 
     /**
      * @param reviewRepository 评价与晒图持久化仓储
      * @param reviewOrderQueryRepository 订单所有者与状态资格查询
+     * @param mediaReferencePolicy 评价图片受控路径策略
      */
-    public ReviewService(ReviewRepository reviewRepository, ReviewOrderQueryRepository reviewOrderQueryRepository) {
+    public ReviewService(
+            ReviewRepository reviewRepository,
+            ReviewOrderQueryRepository reviewOrderQueryRepository,
+            MediaReferencePolicy mediaReferencePolicy) {
         this.reviewRepository = reviewRepository;
         this.reviewOrderQueryRepository = reviewOrderQueryRepository;
+        this.mediaReferencePolicy = mediaReferencePolicy;
     }
 
     /**
@@ -90,7 +95,7 @@ public class ReviewService {
         return comment.trim();
     }
 
-    private static List<String> validateImageUrls(List<String> imageUrls) {
+    private List<String> validateImageUrls(List<String> imageUrls) {
         if (imageUrls == null) {
             return List.of();
         }
@@ -99,24 +104,12 @@ public class ReviewService {
         }
         List<String> validated = new ArrayList<>(imageUrls.size());
         for (String imageUrl : imageUrls) {
-            if (!isControlledReviewImagePath(imageUrl)) {
+            if (mediaReferencePolicy.reviewImageFileName(imageUrl).isEmpty()) {
                 throw ReviewException.badRequest("Image path is outside the controlled review prefix.");
             }
             validated.add(imageUrl);
         }
         return List.copyOf(validated);
-    }
-
-    private static boolean isControlledReviewImagePath(String imageUrl) {
-        return imageUrl != null
-                && !imageUrl.isBlank()
-                && imageUrl.length() <= MAX_IMAGE_URL_LENGTH
-                && imageUrl.startsWith(REVIEW_IMAGE_PREFIX)
-                && !imageUrl.contains("..")
-                && !imageUrl.contains("://")
-                && !imageUrl.contains("\\")
-                && !imageUrl.startsWith("/")
-                && imageUrl.chars().noneMatch(Character::isWhitespace);
     }
 
     private static void requirePositiveId(long value, String parameterName) {

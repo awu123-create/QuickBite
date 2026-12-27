@@ -11,7 +11,8 @@
  * - imageUrls 为空且评论为空白时允许提交，不写任何图片记录。
  * - 评分、图片路径或数量非法返回 400，且不访问持久化仓储。
  * - 订单不存在返回 404，非订单所有者返回 403，未送达与重复评价返回 409。
- * - 数据库主键冲突映射为 409；共运行 9 个测试，期望 9 个通过。
+ * - 单层评价图片路径不符合上传接口的 year/month 归档规则，返回 400。
+ * - 数据库主键冲突映射为 409；共运行 10 个测试，期望 10 个通过。
  *
  * 测试过程：
  * 1. 使用 Mockito 构造 ReviewRepository 与 ReviewOrderQueryRepository 替身。
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.quickbite.modules.media.MediaReferencePolicy;
 import com.quickbite.modules.order.OrderStatus;
 import java.time.Instant;
 import java.util.List;
@@ -61,7 +63,8 @@ class ReviewServiceTest {
     /** 初始化使用替身仓储的评价事务服务。 */
     @BeforeEach
     void setUp() {
-        reviewService = new ReviewService(reviewRepository, reviewOrderQueryRepository);
+        reviewService = new ReviewService(
+                reviewRepository, reviewOrderQueryRepository, new MediaReferencePolicy("quickbite-media"));
     }
 
     /** 合法评价必须写一条评价和按提交顺序排列的图片元数据。 */
@@ -114,6 +117,19 @@ class ReviewServiceTest {
                 ReviewException.class,
                 () -> reviewService.createReview(
                         1L, 1003L, new ReviewCreateRequest(5, null, List.of("https://cdn.example.com/review.jpg"))));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.status());
+        assertEquals(40000, exception.code());
+        verifyNoInteractions(reviewRepository, reviewOrderQueryRepository);
+    }
+
+    /** 评价图片必须来自上传接口的 reviews/{year}/{month}/ 受控路径。 */
+    @Test
+    void rejectsFlatReviewImagePath() {
+        ReviewException exception = assertThrows(
+                ReviewException.class,
+                () -> reviewService.createReview(
+                        1L, 1003L, new ReviewCreateRequest(5, null, List.of("quickbite-media/reviews/uuid.jpg"))));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.status());
         assertEquals(40000, exception.code());

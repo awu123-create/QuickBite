@@ -11,7 +11,7 @@ Course project for **Database Systems (1500370003)** — a full-stack food order
 - **Frontend**: Vue 3, TypeScript, Vue Router 4.6, TanStack Vue Query 5, Vercel UI SDK (`@ui-sdk/vue`), Tailwind CSS 4, custom CSS, built-in `EN | 中文` UI toggle (default `EN`), native `EventSource` (SSE)
 - **Backend**: Java 21, Spring Boot 3.5 (`Spring Web`, `JdbcClient` explicit native SQL, `Flyway` database migrations, `ApplicationEvent` domain events decoupling `SseEmitter`, `BCrypt` + `HttpSession` cookie auth, unified `{ code, message, data }` REST envelope)
 - **Relational Database**: MySQL 8.4 LTS (`mysql:8.4`, 13 3NF-normalized business tables, `VARCHAR(32) + CHECK` domain constraints, native `INTERSECT` / `EXCEPT`, covering all 9 complex SQL query categories)
-- **Object Storage**: MinIO (`minio/minio` + `minio/mc`, stateless S3-compatible media storage for dish photos and multi-image reviews; MySQL stores URL/key metadata only)
+- **Object Storage**: MinIO (`cgr.dev/chainguard/minio`, stateless S3-compatible media storage for dish photos and multi-image reviews; the backend creates the configured bucket on first upload and MySQL stores URL/key metadata only)
 - **Forward Data Modeling & Ops**: Navicat Data Modeler (PowerDesigner / ERwin compatible: LDM → 3NF → PDM → 3-part DDL), Docker Compose
 
 ## Documentation

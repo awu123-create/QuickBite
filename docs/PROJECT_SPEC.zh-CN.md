@@ -44,7 +44,7 @@
 | **登录鉴权** | `BCrypt` + Spring `HttpSession`（`HttpOnly; SameSite=Lax` Cookie） | 同源代理下普通 `fetch` 请求与浏览器原生 `EventSource` 自动携带登录会话 |
 | **事件与实时推送** | Spring `ApplicationEvent` + `SseEmitter` + 原生 `EventSource` | 业务事务内发布领域事件，`@TransactionalEventListener(AFTER_COMMIT)` 提交后向订单与配送页面推送信号 |
 | **关系数据库** | MySQL 8.4 LTS（Docker 镜像 `mysql:8.4`，`InnoDB`，`utf8mb4`） | 存储 13 张 3NF 规范化业务关系表、`VARCHAR(32) + CHECK` 约束与多媒体路径；原生支持 `INTERSECT` / `EXCEPT` |
-| **对象存储** | MinIO（Docker 镜像 `minio/minio` + `minio/mc` 自动建桶） | 无状态存储商家上传的菜品图片与顾客多张评价晒图（兼容 S3 协议） |
+| **对象存储** | MinIO（Docker 镜像 `cgr.dev/chainguard/minio`；后端首次上传时自动创建配置的桶） | 无状态存储商家上传的菜品图片与顾客多张评价晒图（兼容 S3 协议） |
 | **建模与编排** | Navicat Data Modeler + Docker Compose | 正向产出 LDM / PDM 图与三段式 MySQL DDL；一键拉起 `mysql:8.4` 与 `minio` 容器 |
 
 ---
