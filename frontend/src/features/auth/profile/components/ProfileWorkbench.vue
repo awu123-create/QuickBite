@@ -43,6 +43,7 @@ const user = computed(() => currentUserQuery.data.value ?? null)
 const isCustomer = computed(() => user.value?.role === UserRole.CUSTOMER)
 const addressesQuery = useProfileAddressesQuery(isCustomer)
 const addresses = computed<CustomerAddress[]>(() => addressesQuery.data.value ?? [])
+const canCreateAddress = computed(() => addressesQuery.isSuccess.value)
 const addressErrorStatus = computed(() => {
   const error = addressesQuery.error.value
   return error instanceof ApiRequestError ? error.status : null
@@ -145,6 +146,7 @@ function resetAddressForm(): void {
 }
 
 function openCreateAddress(): void {
+  if (!canCreateAddress.value) return
   editingAddressId.value = null
   confirmingAddressId.value = null
   addressFeedback.value = null
@@ -258,9 +260,7 @@ async function removeAddress(addressId: number): Promise<void> {
   <section class="qb-workbench qb-profile">
     <header class="qb-page-heading">
       <div>
-        <p class="qb-eyebrow">{{ labels.eyebrow }}</p>
         <h1 class="qb-page-heading__title">{{ labels.title }}</h1>
-        <p class="qb-page-heading__description">{{ labels.subtitle }}</p>
       </div>
       <QbBadge v-if="user" tone="info">{{ roleLabel }}</QbBadge>
     </header>
@@ -293,11 +293,7 @@ async function removeAddress(addressId: number): Promise<void> {
     <div v-else class="qb-profile-layout" :class="{ 'qb-profile-layout--customer': isCustomer }">
       <section class="qb-card qb-profile-card" :aria-label="labels.profileTitle">
         <header class="qb-profile-section-heading">
-          <div>
-            <p class="qb-eyebrow">{{ labels.profileTitle }}</p>
-            <h2>{{ labels.profileTitle }}</h2>
-            <p>{{ labels.profileDescription }}</p>
-          </div>
+          <h2>{{ labels.profileTitle }}</h2>
         </header>
 
         <p
@@ -344,9 +340,6 @@ async function removeAddress(addressId: number): Promise<void> {
             </Field>
           </div>
 
-          <p class="qb-field-hint">{{ labels.phoneHint }}</p>
-          <p class="qb-field-hint">{{ labels.emailHint }}</p>
-
           <div class="qb-profile-form__actions">
             <Button
               type="submit"
@@ -373,16 +366,12 @@ async function removeAddress(addressId: number): Promise<void> {
         :aria-label="labels.addressesTitle"
       >
         <header class="qb-profile-section-heading">
-          <div>
-            <p class="qb-eyebrow">{{ labels.addressesTitle }}</p>
-            <h2>{{ labels.addressesTitle }}</h2>
-            <p>{{ labels.addressesDescription }}</p>
-          </div>
+          <h2>{{ labels.addressesTitle }}</h2>
           <Button
             type="button"
             class="qb-button qb-button--primary"
             data-variant="solid"
-            :disabled="addressFormBusy"
+            :disabled="addressFormBusy || !canCreateAddress"
             @click="openCreateAddress"
           >
             <Plus :size="15" aria-hidden="true" />
@@ -405,7 +394,7 @@ async function removeAddress(addressId: number): Promise<void> {
             class="animate-spin motion-reduce:animate-none"
             aria-hidden="true"
           />
-          <span>{{ labels.addressesTitle }}</span>
+          <span>{{ labels.loading }}</span>
         </div>
 
         <div
@@ -433,11 +422,7 @@ async function removeAddress(addressId: number): Promise<void> {
 
         <div v-else>
           <div v-if="addresses.length === 0 && !showAddressForm" class="qb-inline-state">
-            <QbState
-              kind="empty"
-              :title="labels.noAddresses"
-              :description="labels.noAddressesDescription"
-            />
+            <QbState kind="empty" :title="labels.noAddresses" />
           </div>
 
           <div v-else-if="addresses.length > 0" class="qb-profile-address-list">
@@ -599,10 +584,7 @@ async function removeAddress(addressId: number): Promise<void> {
 
             <label class="qb-profile-check">
               <input v-model="addressDraft.isDefault" type="checkbox" />
-              <span>
-                <strong>{{ labels.defaultAddress }}</strong>
-                <small>{{ labels.defaultHint }}</small>
-              </span>
+              <span>{{ labels.defaultAddress }}</span>
             </label>
 
             <div class="qb-profile-address-form__actions">
@@ -677,13 +659,6 @@ async function removeAddress(addressId: number): Promise<void> {
   margin: 0.2rem 0 0;
   font-size: 1.18rem;
   line-height: 1.25;
-}
-
-.qb-profile-section-heading p:not(.qb-eyebrow) {
-  margin: 0.35rem 0 0;
-  color: #65786e;
-  font-size: 0.82rem;
-  line-height: 1.55;
 }
 
 .qb-profile-form,
@@ -831,18 +806,7 @@ async function removeAddress(addressId: number): Promise<void> {
 }
 
 .qb-profile-check span {
-  display: grid;
-  gap: 0.12rem;
-}
-
-.qb-profile-check strong {
   font-size: 0.82rem;
-}
-
-.qb-profile-check small {
-  color: #65786e;
-  font-size: 0.72rem;
-  line-height: 1.45;
 }
 
 @media (max-width: 959px) {

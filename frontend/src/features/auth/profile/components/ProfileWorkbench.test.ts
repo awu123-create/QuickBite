@@ -7,7 +7,8 @@
  * - The page renders the profile and address book for the customer.
  * - Saving the profile sends PATCH /api/auth/me with the edited name.
  * - Adding an address sends POST /api/addresses with the form payload.
- * - 2 tests, expected to pass.
+ * - The add-address action stays disabled until the address list loads.
+ * - 3 tests, expected to pass.
  */
 import type { AuthUser, CustomerAddress } from '@/shared/api/generated/models'
 import { UserRole } from '@/shared/api/generated/models/userRole'
@@ -148,5 +149,33 @@ describe('ProfileWorkbench', () => {
       addressLine: '100 Century Avenue',
       isDefault: false,
     })
+  })
+
+  it('disables adding addresses until the address list has loaded', async () => {
+    let resolveAddresses: (response: Response) => void = () => undefined
+    const pendingAddresses = new Promise<Response>((resolve) => {
+      resolveAddresses = resolve
+    })
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/auth/me')) return envelope(user)
+      if (url.endsWith('/api/addresses')) return pendingAddresses
+      throw new Error(`Unexpected request: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const wrapper = mountWorkbench()
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const addButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Add address'))
+    if (!addButton) throw new Error('Add address button was not found')
+    expect(addButton.attributes('disabled')).toBeDefined()
+
+    resolveAddresses(envelope([address]))
+    await flushPromises()
+
+    await vi.waitFor(() => expect(addButton.attributes('disabled')).toBeUndefined())
   })
 })

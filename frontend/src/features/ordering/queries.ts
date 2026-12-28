@@ -12,6 +12,7 @@ import {
   getStoreMenu,
   searchStores,
 } from '@/shared/api/generated/endpoints/store-catalog/store-catalog'
+import { customerAddressesQueryKey } from '@/shared/domain/customerAddresses'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
 
@@ -19,7 +20,7 @@ export const orderingQueryKeys = {
   stores: (city: string, keyword: string) => ['ordering', 'stores', city, keyword] as const,
   menu: (storeId: number) => ['ordering', 'menu', storeId] as const,
   cart: (storeId: number) => ['ordering', 'cart', storeId] as const,
-  addresses: ['ordering', 'addresses'] as const,
+  addresses: customerAddressesQueryKey,
   order: (orderId: number) => ['ordering', 'order', orderId] as const,
 }
 
