@@ -8,6 +8,7 @@ export interface MessageTexts {
   customerOrders: string
   merchantOrders: string
   merchantMenu: string
+  merchantStores: string
   courierWorkspace: string
   signIn: string
   signOut: string
@@ -43,6 +44,7 @@ export const messages: MessageDictionary = {
     customerOrders: 'My orders',
     merchantOrders: 'Merchant orders',
     merchantMenu: 'Merchant menu',
+    merchantStores: 'Merchant stores',
     courierWorkspace: 'Courier',
     signIn: 'Sign in',
     signOut: 'Sign out',
@@ -74,6 +76,7 @@ export const messages: MessageDictionary = {
     customerOrders: '我的订单',
     merchantOrders: '商家订单',
     merchantMenu: '商家菜单',
+    merchantStores: '商家门店',
     courierWorkspace: '骑手工作台',
     signIn: '登录',
     signOut: '退出登录',

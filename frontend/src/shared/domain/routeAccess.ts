@@ -41,7 +41,11 @@ export function canRoleAccessPath(role: UserRole, path: string): boolean {
     )
   }
   if (role === UserRole.MERCHANT) {
-    return isPathPrefix(pathname, '/merchant/orders') || isPathPrefix(pathname, '/merchant/menu')
+    return (
+      isPathPrefix(pathname, '/merchant/orders') ||
+      isPathPrefix(pathname, '/merchant/menu') ||
+      isPathPrefix(pathname, '/merchant/stores')
+    )
   }
   if (role === UserRole.COURIER) return isPathPrefix(pathname, '/courier')
   return false

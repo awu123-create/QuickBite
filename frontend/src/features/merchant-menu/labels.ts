@@ -3,16 +3,19 @@ import type { Locale } from '@/shared/i18n'
 export interface MerchantMenuLabels {
   title: string
   subtitle: string
-  storeId: string
-  storeIdPlaceholder: string
-  applyStore: string
-  storeInvalid: string
+  storeLabel: string
+  storePlaceholder: string
+  storeLoading: string
+  storeEmpty: string
+  manageStores: string
+  refresh: string
   storeRequiredTitle: string
   storeRequiredDescription: string
-  refresh: string
   loading: string
   loadFailedTitle: string
   loadFailedDescription: string
+  signInRequiredTitle: string
+  signInRequiredDescription: string
   forbiddenTitle: string
   forbiddenDescription: string
   notFoundTitle: string
@@ -69,16 +72,19 @@ export const merchantMenuLabels: Record<Locale, MerchantMenuLabels> = {
   en: {
     title: 'Merchant menu',
     subtitle: 'Maintain this store categories, dishes, availability, and photos.',
-    storeId: 'Store ID',
-    storeIdPlaceholder: 'Enter an authorised store ID',
-    applyStore: 'Open store',
-    storeInvalid: 'Enter a positive numeric store ID.',
-    storeRequiredTitle: 'Choose a store',
-    storeRequiredDescription: 'Enter the store ID you manage to load its menu.',
+    storeLabel: 'Current store',
+    storePlaceholder: 'Select a store',
+    storeLoading: 'Loading stores...',
+    storeEmpty: 'No stores yet',
+    manageStores: 'Manage stores',
     refresh: 'Refresh',
+    storeRequiredTitle: 'Choose a store',
+    storeRequiredDescription: 'Select or create one of your merchant stores to load its menu.',
     loading: 'Loading the store menu...',
     loadFailedTitle: 'Menu could not be loaded',
     loadFailedDescription: 'Check the store ID and service connection, then try again.',
+    signInRequiredTitle: 'Session expired',
+    signInRequiredDescription: 'Sign in again with your merchant account to load this store menu.',
     forbiddenTitle: 'This store is not available',
     forbiddenDescription: 'The signed-in merchant account is not authorised for this store.',
     notFoundTitle: 'Store not found',
@@ -133,16 +139,19 @@ export const merchantMenuLabels: Record<Locale, MerchantMenuLabels> = {
   zh: {
     title: '商家菜单管理',
     subtitle: '维护当前门店的分类、菜品、上下架状态和图片。',
-    storeId: '门店 ID',
-    storeIdPlaceholder: '输入已授权的门店 ID',
-    applyStore: '打开门店',
-    storeInvalid: '请输入大于 0 的门店 ID。',
-    storeRequiredTitle: '选择门店',
-    storeRequiredDescription: '输入你负责的门店 ID，以加载该门店的菜单。',
+    storeLabel: '当前门店',
+    storePlaceholder: '选择门店',
+    storeLoading: '正在加载门店...',
+    storeEmpty: '暂无门店',
+    manageStores: '管理门店',
     refresh: '刷新',
+    storeRequiredTitle: '选择门店',
+    storeRequiredDescription: '选择或新建当前商家账号下的门店，以加载该门店的菜单。',
     loading: '正在加载门店菜单...',
     loadFailedTitle: '菜单加载失败',
     loadFailedDescription: '请检查门店 ID 和服务连接后重试。',
+    signInRequiredTitle: '登录状态已失效',
+    signInRequiredDescription: '请重新登录商家账号后加载该门店菜单。',
     forbiddenTitle: '无法访问该门店',
     forbiddenDescription: '当前商家账号没有该门店的管理授权。',
     notFoundTitle: '门店不存在',

@@ -1,21 +1,11 @@
 <script setup lang="ts">
 import { MerchantMenuWorkbench } from '@/features/merchant-menu'
-import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { z } from 'zod'
+import { useMerchantStoreSelection } from './useMerchantStoreSelection'
 
 const route = useRoute()
 const router = useRouter()
-const storeIdSchema = z.coerce.number().int().positive()
-
-function firstQueryValue(value: unknown): unknown {
-  return Array.isArray(value) ? value[0] : value
-}
-
-const storeId = computed<number | null>(() => {
-  const result = storeIdSchema.safeParse(firstQueryValue(route.query.storeId))
-  return result.success ? result.data : null
-})
+const { storesQuery, stores, storesErrorStatus, storeId } = useMerchantStoreSelection()
 
 function updateStoreId(nextStoreId: number): void {
   void router.replace({
@@ -29,13 +19,21 @@ function updateStoreId(nextStoreId: number): void {
 function openSignIn(): void {
   void router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
+
+function openStores(): void {
+  void router.push('/merchant/stores')
+}
 </script>
 
 <template>
   <div class="qb-page">
     <MerchantMenuWorkbench
+      :stores="stores"
+      :stores-loading="storesQuery.isPending.value"
+      :stores-error-status="storesErrorStatus"
       :store-id="storeId"
       @update:store-id="updateStoreId"
+      @open-stores="openStores"
       @sign-in="openSignIn"
     />
   </div>

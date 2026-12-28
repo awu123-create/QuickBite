@@ -211,7 +211,7 @@ describe('application shell and routing', () => {
     expect(account.text()).toContain(roleLabel)
   })
 
-  it('shows both order and menu workspaces to a signed-in merchant', async () => {
+  it('shows order, menu and store workspaces to a signed-in merchant', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -245,5 +245,6 @@ describe('application shell and routing', () => {
 
     expect(wrapper.get('a[href="/merchant/orders"]').text()).toContain('Merchant orders')
     expect(wrapper.get('a[href="/merchant/menu"]').text()).toContain('Merchant menu')
+    expect(wrapper.get('a[href="/merchant/stores"]').text()).toContain('Merchant stores')
   })
 })

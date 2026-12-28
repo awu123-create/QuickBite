@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import type { MenuCategory, StoreMenu, StoreMenuItem } from '@/shared/api/generated/models'
+import type {
+  MenuCategory,
+  MerchantStore,
+  StoreMenu,
+  StoreMenuItem,
+} from '@/shared/api/generated/models'
 import { ApiRequestError } from '@/shared/api/request'
 import { formatMoney, mediaUrl } from '@/shared/format'
 import { locale } from '@/shared/i18n'
 import { validateMediaImage } from '@/shared/media'
-import { QbBadge, QbLoadingPanel, QbState, QbStoreToolbar } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState, QbStoreSelector } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { Field, FieldLabel } from '@ui-sdk/vue/field'
 import { Input } from '@ui-sdk/vue/input'
@@ -58,9 +63,22 @@ interface ItemDraft {
   isAvailable: boolean
 }
 
-const props = defineProps<{ storeId: number | null }>()
+const props = withDefaults(
+  defineProps<{
+    stores?: MerchantStore[]
+    storesLoading?: boolean
+    storesErrorStatus?: number | null
+    storeId: number | null
+  }>(),
+  {
+    stores: () => [],
+    storesLoading: false,
+    storesErrorStatus: null,
+  },
+)
 const emit = defineEmits<{
   'update:storeId': [storeId: number]
+  openStores: []
   'sign-in': []
 }>()
 
@@ -484,20 +502,53 @@ function isBusy(key: string): boolean {
       </div>
     </header>
 
-    <QbStoreToolbar
+    <QbStoreSelector
+      :stores="stores"
       :store-id="storeId"
-      input-name="merchant-menu-store-id"
-      :label="labels.storeId"
-      :placeholder="labels.storeIdPlaceholder"
-      :apply-label="labels.applyStore"
-      :invalid-message="labels.storeInvalid"
+      :label="labels.storeLabel"
+      :placeholder="labels.storePlaceholder"
+      :loading-placeholder="labels.storeLoading"
+      :empty-placeholder="labels.storeEmpty"
       :refresh-label="labels.refresh"
+      :manage-label="labels.manageStores"
+      :loading="storesLoading"
       :refreshing="menuQuery.isFetching.value"
-      @open-store="emit('update:storeId', $event)"
+      @update:store-id="emit('update:storeId', $event)"
       @refresh="menuQuery.refetch()"
+      @manage-stores="emit('openStores')"
     />
 
-    <div v-if="storeId === null" class="qb-inline-state">
+    <div v-if="storesErrorStatus === 401" class="qb-inline-state">
+      <QbState
+        kind="forbidden"
+        :title="labels.signInRequiredTitle"
+        :description="labels.signInRequiredDescription"
+        :action-label="labels.signIn"
+        @action="emit('sign-in')"
+      />
+    </div>
+
+    <div v-else-if="storesErrorStatus === 403" class="qb-inline-state">
+      <QbState
+        kind="forbidden"
+        :title="labels.forbiddenTitle"
+        :description="labels.forbiddenDescription"
+        :action-label="labels.manageStores"
+        @action="emit('openStores')"
+      />
+    </div>
+
+    <div v-else-if="storesErrorStatus !== null" class="qb-inline-state">
+      <QbState
+        kind="error"
+        :title="labels.loadFailedTitle"
+        :description="labels.loadFailedDescription"
+        :action-label="labels.manageStores"
+        @action="emit('openStores')"
+      />
+    </div>
+
+    <div v-else-if="storeId === null && !storesLoading" class="qb-inline-state">
       <QbState
         kind="empty"
         :title="labels.storeRequiredTitle"
@@ -507,13 +558,21 @@ function isBusy(key: string): boolean {
 
     <QbLoadingPanel v-else-if="menuQuery.isPending.value" :message="labels.loading" />
 
-    <div v-else-if="errorStatus === 401 || errorStatus === 403" class="qb-inline-state">
+    <div v-else-if="errorStatus === 401" class="qb-inline-state">
+      <QbState
+        kind="forbidden"
+        :title="labels.signInRequiredTitle"
+        :description="labels.signInRequiredDescription"
+        :action-label="labels.signIn"
+        @action="emit('sign-in')"
+      />
+    </div>
+
+    <div v-else-if="errorStatus === 403" class="qb-inline-state">
       <QbState
         kind="forbidden"
         :title="labels.forbiddenTitle"
         :description="labels.forbiddenDescription"
-        :action-label="errorStatus === 401 ? labels.signIn : undefined"
-        @action="emit('sign-in')"
       />
     </div>
 

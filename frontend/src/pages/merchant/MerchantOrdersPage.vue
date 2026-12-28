@@ -7,11 +7,12 @@ import {
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { z } from 'zod'
+import { useMerchantStoreSelection } from './useMerchantStoreSelection'
 
 const route = useRoute()
 const router = useRouter()
+const { storesQuery, stores, storesErrorStatus, storeId } = useMerchantStoreSelection()
 
-const storeIdSchema = z.coerce.number().int().positive()
 const statusSchema = z.enum(
   Object.values(FILTER_STATUS) as [MerchantOrderFilterStatus, ...MerchantOrderFilterStatus[]],
 )
@@ -19,11 +20,6 @@ const statusSchema = z.enum(
 function firstQueryValue(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value
 }
-
-const storeId = computed<number | null>(() => {
-  const result = storeIdSchema.safeParse(firstQueryValue(route.query.storeId))
-  return result.success ? result.data : null
-})
 
 const status = computed<MerchantOrderFilterStatus | null>(() => {
   const result = statusSchema.safeParse(firstQueryValue(route.query.status))
@@ -52,15 +48,23 @@ function updateStatus(nextStatus: MerchantOrderFilterStatus | null): void {
 function openSignIn(): void {
   void router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
+
+function openStores(): void {
+  void router.push('/merchant/stores')
+}
 </script>
 
 <template>
   <div class="qb-page">
     <MerchantOrdersWorkbench
+      :stores="stores"
+      :stores-loading="storesQuery.isPending.value"
+      :stores-error-status="storesErrorStatus"
       :store-id="storeId"
       :status="status"
       @update:store-id="updateStoreId"
       @update:status="updateStatus"
+      @open-stores="openStores"
       @sign-in="openSignIn"
     />
   </div>

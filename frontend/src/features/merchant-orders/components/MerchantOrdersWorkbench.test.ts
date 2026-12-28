@@ -1,4 +1,5 @@
-import type { MerchantOrder } from '@/shared/api/generated/models'
+import type { MerchantOrder, MerchantStore } from '@/shared/api/generated/models'
+import { QbStoreSelector } from '@/shared/ui'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -69,6 +70,16 @@ const order: MerchantOrder = {
   items: [{ itemId: 1, itemName: 'Chicken bowl', unitPrice: 12.25, quantity: 2 }],
 }
 
+const store: MerchantStore = {
+  storeId: 18,
+  name: 'Riverside',
+  city: 'Shanghai',
+  address: '18 River Road',
+  phone: '021-55501018',
+  openingHours: '10:00-22:00',
+  isOpen: true,
+}
+
 afterEach(() => {
   FakeEventSource.instances = []
   vi.unstubAllGlobals()
@@ -76,9 +87,9 @@ afterEach(() => {
 })
 
 describe('MerchantOrdersWorkbench', () => {
-  it('requires a store before opening the live order stream', async () => {
+  it('shows owned stores and forwards store selection', async () => {
     const wrapper = mount(MerchantOrdersWorkbench, {
-      props: { storeId: null, status: null },
+      props: { stores: [store], storeId: null, status: null },
       global: {
         plugins: [
           [
@@ -91,9 +102,9 @@ describe('MerchantOrdersWorkbench', () => {
       },
     })
 
-    expect(wrapper.text()).toContain('Choose a store')
-    await wrapper.get('input[type="number"]').setValue('18')
-    await wrapper.get('form').trigger('submit')
+    const switcher = wrapper.findComponent(QbStoreSelector)
+    expect(switcher.props('stores')).toEqual([store])
+    switcher.vm.$emit('update:storeId', 18)
 
     expect(wrapper.emitted('update:storeId')).toEqual([[18]])
   })
@@ -110,7 +121,7 @@ describe('MerchantOrdersWorkbench', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const wrapper = mount(MerchantOrdersWorkbench, {
-      props: { storeId: 1, status: null },
+      props: { stores: [store], storeId: 1, status: null },
       global: {
         plugins: [
           [
@@ -134,5 +145,32 @@ describe('MerchantOrdersWorkbench', () => {
       expect(wrapper.text()).toContain('Chicken bowl')
       expect(wrapper.text()).toContain('Live updates connected')
     })
+  })
+
+  it('shows an expired-session message when the order request returns 401', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ code: 40100, message: 'Login is required.', data: null }, 401),
+      ),
+    )
+
+    const wrapper = mount(MerchantOrdersWorkbench, {
+      props: { stores: [store], storeId: 18, status: null },
+      global: {
+        plugins: [
+          [
+            VueQueryPlugin,
+            {
+              queryClient: createTestQueryClient(),
+            },
+          ],
+        ],
+      },
+    })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Session expired'))
+    expect(wrapper.text()).not.toContain('not authorised for this store')
   })
 })

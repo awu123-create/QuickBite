@@ -19,20 +19,28 @@ export interface QbStateEmits {
   action: []
 }
 
-export interface QbStoreToolbarProps {
+export interface StoreSelectorOption {
+  storeId: number
+  name: string
+}
+
+export interface QbStoreSelectorProps {
+  stores: StoreSelectorOption[]
   storeId: number | null
-  inputName: string
   label: string
   placeholder: string
-  applyLabel: string
-  invalidMessage: string
+  loadingPlaceholder: string
+  emptyPlaceholder: string
   refreshLabel: string
+  manageLabel: string
+  loading: boolean
   refreshing: boolean
 }
 
-export interface QbStoreToolbarEmits {
-  openStore: [storeId: number]
+export interface QbStoreSelectorEmits {
+  'update:storeId': [storeId: number]
   refresh: []
+  manageStores: []
 }
 
 export interface QbLoadingPanelProps {

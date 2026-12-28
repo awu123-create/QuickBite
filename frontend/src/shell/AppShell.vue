@@ -25,8 +25,9 @@ const workspaceLinks = computed(() => {
   if (!user.value) return []
   if (user.value.role === UserRole.MERCHANT) {
     return [
-      { label: t.value.merchantOrders, to: '/merchant/orders', icon: Store },
+      { label: t.value.merchantOrders, to: '/merchant/orders', icon: ClipboardList },
       { label: t.value.merchantMenu, to: '/merchant/menu', icon: UtensilsCrossed },
+      { label: t.value.merchantStores, to: '/merchant/stores', icon: Store },
     ]
   }
   if (user.value.role === UserRole.COURIER) {

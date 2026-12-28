@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ApiRequestError } from '@/shared/api/request'
-import type { MerchantOrder, MerchantOrderFilterStatus } from '@/shared/api/generated/models'
+import type {
+  MerchantOrder,
+  MerchantOrderFilterStatus,
+  MerchantStore,
+} from '@/shared/api/generated/models'
 import { MerchantOrderFilterStatus as FILTER_STATUS } from '@/shared/api/generated/models/merchantOrderFilterStatus'
 import { fulfillmentProgress, orderStatusLabel, orderStatusTone } from '@/shared/domain/orderStatus'
 import { formatDateTime, formatMoney } from '@/shared/format'
@@ -10,7 +14,7 @@ import {
   type SnapshotSseController,
   type SseConnectionStatus,
 } from '@/shared/realtime'
-import { QbBadge, QbLoadingPanel, QbState, QbStoreToolbar } from '@/shared/ui'
+import { QbBadge, QbLoadingPanel, QbState, QbStoreSelector } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -32,14 +36,25 @@ import { refreshMerchantOrdersSnapshot, useMerchantOrdersQuery } from '../querie
 type FilterValue = 'ALL' | MerchantOrderFilterStatus
 type OrderAction = 'accept' | 'ready'
 
-const props = defineProps<{
-  storeId: number | null
-  status: MerchantOrderFilterStatus | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    stores?: MerchantStore[]
+    storesLoading?: boolean
+    storesErrorStatus?: number | null
+    storeId: number | null
+    status: MerchantOrderFilterStatus | null
+  }>(),
+  {
+    stores: () => [],
+    storesLoading: false,
+    storesErrorStatus: null,
+  },
+)
 
 const emit = defineEmits<{
   'update:storeId': [storeId: number]
   'update:status': [status: MerchantOrderFilterStatus | null]
+  openStores: []
   'sign-in': []
 }>()
 
@@ -203,21 +218,51 @@ function isBusy(orderId: number, action: OrderAction): boolean {
       </div>
     </header>
 
-    <QbStoreToolbar
+    <QbStoreSelector
+      :stores="stores"
       :store-id="storeId"
-      input-name="merchant-store-id"
-      :label="labels.storeId"
-      :placeholder="labels.storeIdPlaceholder"
-      :apply-label="labels.applyStore"
-      :invalid-message="labels.storeInvalid"
+      :label="labels.storeLabel"
+      :placeholder="labels.storePlaceholder"
+      :loading-placeholder="labels.storeLoading"
+      :empty-placeholder="labels.storeEmpty"
       :refresh-label="labels.refresh"
+      :manage-label="labels.manageStores"
+      :loading="storesLoading"
       :refreshing="ordersQuery.isFetching.value"
-      @open-store="emit('update:storeId', $event)"
+      @update:store-id="emit('update:storeId', $event)"
       @refresh="retryLoad"
+      @manage-stores="emit('openStores')"
     />
 
     <QbState
-      v-if="storeId === null"
+      v-if="storesErrorStatus === 401"
+      kind="forbidden"
+      :title="labels.signInRequiredTitle"
+      :description="labels.signInRequiredDescription"
+      :action-label="labels.signIn"
+      @action="emit('sign-in')"
+    />
+
+    <QbState
+      v-else-if="storesErrorStatus === 403"
+      kind="forbidden"
+      :title="labels.forbiddenTitle"
+      :description="labels.forbiddenDescription"
+      :action-label="labels.manageStores"
+      @action="emit('openStores')"
+    />
+
+    <QbState
+      v-else-if="storesErrorStatus !== null"
+      kind="error"
+      :title="labels.loadFailedTitle"
+      :description="labels.loadFailedDescription"
+      :action-label="labels.manageStores"
+      @action="emit('openStores')"
+    />
+
+    <QbState
+      v-else-if="storeId === null && !storesLoading"
       kind="empty"
       :title="labels.storeRequiredTitle"
       :description="labels.storeRequiredDescription"
@@ -229,8 +274,8 @@ function isBusy(orderId: number, action: OrderAction): boolean {
       <div v-if="queryErrorStatus === 401" class="qb-inline-state">
         <QbState
           kind="forbidden"
-          :title="labels.forbiddenTitle"
-          :description="labels.forbiddenDescription"
+          :title="labels.signInRequiredTitle"
+          :description="labels.signInRequiredDescription"
           :action-label="labels.signIn"
           @action="emit('sign-in')"
         />
