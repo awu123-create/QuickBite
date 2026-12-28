@@ -35,6 +35,7 @@ export interface AuthLabels {
   creatingAccount: string
   loginInvalid: string
   loginFailed: string
+  wrongAppRole: string
   registrationConflict: string
   registrationFailed: string
   registrationSuccess: string
@@ -80,6 +81,7 @@ export const authLabels: Record<Locale, AuthLabels> = {
     creatingAccount: 'Creating account...',
     loginInvalid: 'The phone number or password is incorrect.',
     loginFailed: 'Sign-in failed. Check the connection and try again.',
+    wrongAppRole: 'This account belongs to a different QuickBite app.',
     registrationConflict: 'This phone number is already registered.',
     registrationFailed: 'Registration failed. Check the form and try again.',
     registrationSuccess: 'Account created.',
@@ -123,6 +125,7 @@ export const authLabels: Record<Locale, AuthLabels> = {
     creatingAccount: '正在创建账号...',
     loginInvalid: '手机号或密码不正确。',
     loginFailed: '登录失败，请检查网络后重试。',
+    wrongAppRole: '该账号不属于当前客户端，请使用对应角色的 App 登录。',
     registrationConflict: '该手机号已经注册。',
     registrationFailed: '注册失败，请检查表单后重试。',
     registrationSuccess: '账号已创建。',
