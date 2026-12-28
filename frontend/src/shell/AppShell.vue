@@ -5,6 +5,7 @@ import { QbBadge } from '@/shared/ui'
 import { Button } from '@ui-sdk/vue/button'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
+  ChartColumn,
   ClipboardList,
   House,
   LogIn,
@@ -38,6 +39,7 @@ const workspaceLinks = computed(() => {
       { label: t.value.merchantOrders, to: '/merchant/orders', icon: ClipboardList },
       { label: t.value.merchantMenu, to: '/merchant/menu', icon: UtensilsCrossed },
       { label: t.value.merchantStores, to: '/merchant/stores', icon: Store },
+      { label: t.value.merchantAnalytics, to: '/merchant/analytics', icon: ChartColumn },
       profileLink,
     ]
   }

@@ -11,9 +11,11 @@
   - `V3__create_indexes.sql`：按真实查询谓词建立的组合索引；
   - `V4__seed_data.sql`：英文演示数据与动态时间；
   - `V5__use_phone_as_user_identifier.sql`：电话号码设为必填唯一标识，邮箱改为可空且不再唯一；
+  - `V6__add_analytics_paid_at_index.sql`：按 `paid_at` 统计近 30 天付款趋势的 `(store_id, status, paid_at, total_amount)` 覆盖索引（版本号 V6 为预留编号，新库由 Flyway 按版本升序先于 V7 应用）；
   - `V7__add_user_role.sql`：新增 `user_role(user_id, role)`（复合主键、`user_id` 外键与角色
     `CHECK`），回填原 `app_user.role` 后删除旧列与 `ck_app_user_role`。V1 基线 13 张表加 V7 后共
-    14 张业务表；版本号 V6 留给并行的经营看板索引迁移，合并后需保证 V6 先于 V7 应用。
+    14 张业务表；
+- `docs/database/analytics/course-queries.sql`：经营看板九类课程 SQL 的纯 SQL 脚本（14 条查询，按 `@storeId` 单店参数运行），用于 MySQL 客户端验证与报告截图。
 - `docs/database/ldm.png`、`docs/database/pdm.png`：数据库逻辑模型与物理模型。
 
 ## 启动数据库
@@ -62,6 +64,19 @@ docker compose exec -T mysql \
   `HttpSession` 绑定到 `SessionUser(userId, role)`；`AuthUser.role` 表示当前会话激活的角色。
 - 同步建模图时在 Navicat 源模型中删除 `app_user.role`，新增 `user_role` 实体（`user_id`、`role`
   联合主键，`user_id` 外键指向 `app_user`），再导出 `docs/database/ldm.png` 与 `pdm.png`。
+
+## 经营看板九类 SQL 脚本（容器执行）
+
+后端运行版 SQL 位于 `modules/analytics/internal/MerchantAnalyticsRepository.java`（`JdbcClient` 参数 `:storeId`），纯 SQL 脚本使用同一逻辑和 MySQL 用户变量 `@storeId`。在已启动并迁移完成的 MySQL 容器中运行：
+
+```bash
+# 默认门店 1（也可通过 --init-command="SET @storeId=2" 指定门店 2 或 3）
+docker exec -i quickbite-mysql \
+  sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --table "$MYSQL_DATABASE"' \
+  < docs/database/analytics/course-queries.sql
+```
+
+脚本共 14 条查询（第 2 类 3 条、第 4 类 2 条、第 7 类 3 条，其余各 1 条），不写入任何业务表，也不会被 Flyway 或 Spring 自动执行。门店 1 的 14 条查询在 V4 种子下均有非空结果。
 
 ## V3 索引验证
 

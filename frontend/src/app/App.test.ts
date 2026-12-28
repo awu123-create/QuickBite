@@ -246,5 +246,6 @@ describe('application shell and routing', () => {
     expect(wrapper.get('a[href="/merchant/orders"]').text()).toContain('Merchant orders')
     expect(wrapper.get('a[href="/merchant/menu"]').text()).toContain('Merchant menu')
     expect(wrapper.get('a[href="/merchant/stores"]').text()).toContain('Merchant stores')
+    expect(wrapper.get('a[href="/merchant/analytics"]').text()).toContain('Analytics')
   })
 })
