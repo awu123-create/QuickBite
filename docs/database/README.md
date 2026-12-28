@@ -10,7 +10,10 @@
     `CHECK` 约束；
   - `V3__create_indexes.sql`：按真实查询谓词建立的组合索引；
   - `V4__seed_data.sql`：英文演示数据与动态时间；
-  - `V5__use_phone_as_user_identifier.sql`：电话号码设为必填唯一标识，邮箱改为可空且不再唯一。
+  - `V5__use_phone_as_user_identifier.sql`：电话号码设为必填唯一标识，邮箱改为可空且不再唯一；
+  - `V7__add_user_role.sql`：新增 `user_role(user_id, role)`（复合主键、`user_id` 外键与角色
+    `CHECK`），回填原 `app_user.role` 后删除旧列与 `ck_app_user_role`。V1 基线 13 张表加 V7 后共
+    14 张业务表；版本号 V6 留给并行的经营看板索引迁移，合并后需保证 V6 先于 V7 应用。
 - `docs/database/ldm.png`、`docs/database/pdm.png`：数据库逻辑模型与物理模型。
 
 ## 启动数据库
@@ -45,7 +48,20 @@ docker compose exec -T mysql \
   < backend/src/main/resources/db/migration/V1__create_tables.sql
 ```
 
-其余 `V2-V5` 使用相同方式依次执行。
+其余迁移文件按版本号顺序依次执行。若手工建库，请注意只执行 SQL 文件不会写入
+`flyway_schema_history`，正式环境仍应由后端启动时的 Flyway 执行。
+
+## 角色归属与登录会话（V7）
+
+- `user_role(user_id, role)` 是账号角色关系的唯一数据源：`app_user` 与 `user_role` 为
+  `1 : N` 关系，一个账号可拥有多个角色（如 `CUSTOMER` 与 `COURIER`），同一 `(user_id, role)`
+  由复合主键保证唯一。
+- `app_user.phone` 仍为全局唯一登录手机号；注册时新手机号写入首个 `user_role`，已有手机号在密码
+  匹配时向同一 `user_id` 补绑新角色并初始化对应角色档案/门店。
+- 登录请求显式携带目标角色 `role`，服务端校验 `(user_id, role)` 存在于 `user_role` 后，将
+  `HttpSession` 绑定到 `SessionUser(userId, role)`；`AuthUser.role` 表示当前会话激活的角色。
+- 同步建模图时在 Navicat 源模型中删除 `app_user.role`，新增 `user_role` 实体（`user_id`、`role`
+  联合主键，`user_id` 外键指向 `app_user`），再导出 `docs/database/ldm.png` 与 `pdm.png`。
 
 ## V3 索引验证
 

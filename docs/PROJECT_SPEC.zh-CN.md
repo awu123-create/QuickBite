@@ -19,8 +19,9 @@
 - **商家经营数据看板**：面向门店经营视角（按已授权 `storeId` 隔离数据），通过真实商业分析卡片（营收排行、近 30 天单量趋势与平均配送分钟数、滞销菜与分类溢价菜诊断、下单与评价客群交/并/差集分析、买遍本店所有非空菜单分类的全满贯老客榜单）底层覆盖课程要求的全部 9 大类复杂 SQL 查询。
 
 ### 2. 关键业务与数据建模已决事项（Closed Decisions）
-- **单层实体门店与多店 `M:N` 授权**：不拆分无实际品牌级业务的“品牌 + 分店”双层空壳，统一合并为 `store`（单行对应一家实际营业的外卖门店），通过 `merchant_store(user_id, store_id)` 复合主键表管理商家与门店的 `M:N` 授权。三类角色均开放自助注册：顾客写 `app_user`；骑手同事务写 `app_user + courier`；商家同事务写 `app_user + store + merchant_store`。所有商家端 REST 与 SSE 接口均通过显式路径 `/api/merchant/stores/{storeId}/...` 校验授权，不在 `HttpSession` 中保存可变的“当前门店”状态。
-- **手机号唯一身份与可选邮箱**：`app_user.phone` 必填且唯一，登录和重复账户校验统一使用手机号；`app_user.email` 允许为 `NULL` 且不再作为登录标识。
+- **单层实体门店与多店 `M:N` 授权**：不拆分无实际品牌级业务的“品牌 + 分店”双层空壳，统一合并为 `store`（单行对应一家实际营业的外卖门店），通过 `merchant_store(user_id, store_id)` 复合主键表管理商家与门店的 `M:N` 授权。三类角色均开放自助注册与补绑：新账号写 `app_user + user_role`；新增 `COURIER` 角色同事务确保 `courier` 档案存在；新增 `MERCHANT` 角色同事务创建门店与 `merchant_store` 授权。已有手机号密码一致时向同一 `app_user` 行补绑新角色（已有该角色则幂等处理），密码错误返回 `401`。所有商家端 REST 与 SSE 接口均通过显式路径 `/api/merchant/stores/{storeId}/...` 校验授权，不在 `HttpSession` 中保存可变的“当前门店”状态。
+- **手机号唯一身份与可选邮箱**：`app_user.phone` 必填且唯一，作为登录标识；`app_user.email` 允许为 `NULL` 且不再作为登录标识。
+- **多值角色规范化（`V7`）**：角色关系唯一存放在 `user_role(user_id, role)`（复合主键、`user_id` 级联外键、三值 `CHECK`）；`app_user.role` 回填后删除。`app_user` 对 `user_role` 为 `1 : N`（V1 基线 13 张表在 V7 后为 14 张）。`LoginRequest` 必填 `{phone, password, role}` 并校验角色归属；单次会话绑定一个当前角色（`SessionUser(userId, role)` 与 `AuthUser.role` 保持单值，表示当前会话激活角色）。
 - **门店菜单归属与无冗余购物车**：`menu_category` 直接挂载于 `store_id`（支持 `parent_id` 父子分类自关联），每道 `menu_item` 经分类唯一归属一家门店；因此 `cart_item` 使用 `cart_item_id` 代理主键，保存 `(user_id, item_id, quantity)` 与创建/更新时间，但不冗余 `store_id`（彻底消除菜品与门店错配隐患），进入某门店时通过关联查询仅展示与结算该门店的购物车项。
 - **两步锁单收银与单套订单状态机**：不拆独立的伪 `1:1` 支付空壳表，`payment_method` 与 `paid_at` 直接内嵌于 `orders` 表（共 14 列）。确认页锁单（写 `orders[PENDING_PAYMENT]` + `order_item` + 清空当前门店购物车）与收银台付款（条件更新 `orders` 为 `PAID` 并写入 `payment_method`、`paid_at`）分两步独立事务执行。同理，`courier` 共用 `user_id` 为主键，`delivery` 与 `review` 均共用 `order_id` 为主键；`delivery` 表仅在商家标记 `READY` 出餐时创建，不维护第二套重复的 `delivery.status` 枚举，仅以 `courier_id` 及 `assigned_at / picked_up_at / delivered_at` 时间戳配合 `orders.status` 表达履约进度。
 - **历史快照自保与零软删除表**：`orders` 冗余快照下单瞬间的收货人、电话与完整收货地址文本，`order_item` 冗余快照成交瞬间的菜名与单价（不存可计算的 `line_total`），且 `orders.address_id` 与 `order_item.item_id` 均设为可空并配置 `ON DELETE SET NULL`。全库不设任何 `deleted_at` 软删除列：菜品日常停售走 `is_available` 开关，删除建错菜品与删除顾客地址簿均执行真实物理 `DELETE`（老订单靠快照完整展示，非空分类由 `RESTRICT` 外键拦截保护）。
@@ -52,7 +53,7 @@
 ## 四、13 张核心表与四人分工表
 
 ### 1. 13 张规范化业务表总览
-- **账号、门店与菜单域（6 张）**：`app_user`、`customer_address`、`store`、`merchant_store`、`menu_category`、`menu_item`
+- **账号、门店与菜单域（V7 后 7 张；V1 基线为 6 张）**：`app_user`、`user_role`（V7 新增）、`customer_address`、`store`、`merchant_store`、`menu_category`、`menu_item`
 - **购物车与订单结算域（3 张）**：`cart_item`、`orders`（内嵌收货快照与 `payment_method / paid_at`）、`order_item`（内嵌菜名与成交单价快照）
 - **配送履约与评价晒图域（4 张）**：`courier`（共享 `user_id` 主键）、`delivery`（共享 `order_id` 主键）、`review`（共享 `order_id` 主键）、`review_image`
 
