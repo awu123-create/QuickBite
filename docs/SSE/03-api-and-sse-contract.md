@@ -2,7 +2,7 @@
 
 [返回目录](./README.md)
 
-本文给出成员 3 已冻结的 REST 接口、错误约定、SSE 频道和事件格式。机器可读契约见 [openapi.yaml](../../api/openapi/openapi.yaml)（概念源分片位于 `api/openapi/spec/{courier,delivery,review}.yaml`）。未列明的内部实现细节可以调整，但不得改变接口路径、字段、枚举和上传限制；领域事件 record 见 [模块架构与领域事件](./01-architecture-and-events.md)。
+本文给出成员 3 已冻结的 REST 接口、错误约定、SSE 频道和事件格式。机器可读契约见 [openapi.yaml](../../api/openapi/openapi.yaml)（概念源分片位于 `api/openapi/spec/{courier,delivery,merchant-store,merchant-menu,review}.yaml`）。未列明的内部实现细节可以调整，但不得改变接口路径、字段、枚举和上传限制；领域事件 record 见 [模块架构与领域事件](./01-architecture-and-events.md)。
 
 ## 一、通用约定
 
@@ -37,14 +37,19 @@ SSE 接口直接返回 `text/event-stream`，不套 JSON 信封。普通 JSON �
 
 | 方法与路径 | 说明 | 成功状态 | 关键冲突 |
 |---|---|---|---|
+| `GET /api/merchant/stores` | 当前商家账号拥有的全部门店，按首店创建顺序排列 | `200` | 非商家 `403` |
+| `POST /api/merchant/stores` | 为当前商家账号新增门店并写入门店授权 | `201` | 缺少必填资料 `400` |
 | `GET /api/merchant/stores/{storeId}/orders?status=...` | 当前门店订单快照，可按状态筛选 | `200` | 无门店权限 `403` |
 | `POST /api/merchant/stores/{storeId}/orders/{orderId}/accept` | 接单备餐：`PAID → PREPARING` | `200` | 非法状态 `409` |
 | `POST /api/merchant/stores/{storeId}/orders/{orderId}/ready` | 标记出餐：`PREPARING → READY` 并创建 `delivery` | `200` | 非法状态 `409` |
 | `GET /api/merchant/stores/{storeId}/orders/event` | 商家订单 SSE 流 | `200 text/event-stream` | 无门店权限 `403` |
 
+商家注册在同一事务内创建账号、首店与 `merchant_store` 授权；后续连锁门店通过
+`POST /api/merchant/stores` 新增。门店列表接口只返回当前账号的授权门店。
 `accept` 与 `ready` 不需要请求体。响应返回更新后的订单摘要，便于前端立即校正界面。
 
-所有接口必须先调用 `AuthService.requireMerchantStore(userId, storeId)`；SQL 同时附带 `AND store_id = :storeId`。
+所有带 `{storeId}` 的商家订单 REST 与 SSE 接口必须先校验商家角色，再调用
+`AuthService.requireMerchantStore(userId, storeId)`；SQL 同时附带 `AND store_id = :storeId`。
 
 ## 三、骑手端接口
 

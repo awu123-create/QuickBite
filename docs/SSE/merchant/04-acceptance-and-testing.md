@@ -29,6 +29,8 @@
 | M-09 | 出餐事务回滚 | 模拟 `delivery` 写入失败 | POST `/ready` | 订单仍为 `PREPARING`，不产生 `READY` 或 `DeliveryPoolChangedEvent` |
 | M-10 | 事件路由 | 发布不同订单状态事件 | 监听器处理 | `PAID` 至 `DELIVERED` 通知顾客和商家；`CANCELLED` 不通知商家 |
 | M-11 | 事件负载最小化 | 发布任何订单事件 | 检查 SSE data | 只含 `orderId`、`storeId`、`status`、`occurredAt`，不含姓名、电话、地址、备注和订单明细 |
+| M-12 | 多门店列表 | 同一商家账号拥有多家门店 | GET `/api/merchant/stores` | 只返回该账号授权的门店，按首店创建顺序排列 |
+| M-13 | 新增连锁门店 | 已登录商家提交完整门店资料 | POST `/api/merchant/stores` | 201，同时写入 `store` 与 `merchant_store`，其他商家不可见 |
 
 ## 三、SSE 生命周期验收用例
 
@@ -53,10 +55,12 @@
 | F-06 | 重连状态 | EventSource 触发错误 | 显示重连状态，恢复后通过 `connected` 触发快照补偿 |
 | F-07 | 多语言 | 默认打开后切换中文 | 工作台标题、状态、按钮和错误提示完整切换；页面无裸 SQL |
 | F-08 | 响应式布局 | 桌面和移动视口 | 订单、按钮、状态徽章不溢出、不重叠 |
+| F-09 | 自动选店 | 已登录商家打开 `/merchant/orders` 或 `/merchant/menu` 且未带 `storeId` | 自动选择并写入当前账号第一家授权门店，不显示手工门店 ID 输入框 |
+| F-10 | 新增门店 | 在 `/merchant/stores` 提交完整资料 | 新门店出现在同一账号列表，并可打开其订单与菜单 |
 
 ## 五、联调验收
 
-当登录态、门店上下文、前端公共壳和已付款输入事件可用后，执行完整链路：
+当前登录态、多门店上下文与前端公共壳已可用；待已付款输入事件接通后，执行完整链路：
 
 1. 商家登录并打开 `/merchant/orders`，选择授权门店。
 2. 顾客完成付款，订单结算链路提交后提供 `OrderStatusChangedEvent(PAID)`。

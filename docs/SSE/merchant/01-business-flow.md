@@ -24,10 +24,11 @@
 ### 1. 进入工作台
 
 1. 商家已登录，Session 角色为 `MERCHANT`。
-2. 页面通过 `?storeId=` 选择当前门店；未提供时由商家门店列表选择第一个授权门店。
-3. 所有请求都使用 `/api/merchant/stores/{storeId}/orders...`，本模块必须通过共享鉴权能力重新校验门店授权，不信任前端传来的 `storeId`。
-4. 页面先请求 `GET /api/merchant/stores/{storeId}/orders` 获取快照。
-5. 快照成功后建立 `GET /api/merchant/stores/{storeId}/orders/event` SSE 连接。
+2. 页面调用 `GET /api/merchant/stores` 获取当前账号拥有的门店；通过 `?storeId=` 选择当前门店，未提供或参数不属于当前商家时自动选择第一家授权门店。
+3. 同一商家账号可拥有多家门店，注册时创建首店，后续通过 `POST /api/merchant/stores` 新增门店。
+4. 所有订单请求都使用 `/api/merchant/stores/{storeId}/orders...`，本模块必须通过共享鉴权能力重新校验门店授权，不信任前端传来的 `storeId`。
+5. 页面先请求 `GET /api/merchant/stores/{storeId}/orders` 获取快照。
+6. 快照成功后建立 `GET /api/merchant/stores/{storeId}/orders/event` SSE 连接。
 
 ### 2. 新付款订单到达
 
@@ -118,7 +119,7 @@ sequenceDiagram
 ## 七、明确不做
 
 - 不做商家注册、登录和 Session 管理，只消费共享鉴权上下文。
-- 不做门店新增/修改、分类与菜品管理，只使用授权 `storeId`。
+- 订单工作台不实现门店新增/修改或分类与菜品管理，只消费当前账号的授权门店列表和显式 `storeId`。
 - 不做顾客下单、付款和未付取消，只消费已付款输入事件。
 - 不做骑手抢单、取餐和送达；它们属于本模块之外的履约动作。
 - 不做经营看板与九类查询。
