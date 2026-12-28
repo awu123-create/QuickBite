@@ -3,6 +3,7 @@ export {
   orderingQueryKeys,
   useAddressesQuery,
   useCartQuery,
+  useCheckoutPreviewQuery,
   useOrderDetailQuery,
   useStoreMenuQuery,
   useStoreSearchQuery,

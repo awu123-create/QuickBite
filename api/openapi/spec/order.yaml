@@ -59,6 +59,41 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/orders/checkout-preview:
+    get:
+      tags:
+        - Customer Orders
+      summary: 获取结算确认页预览
+      description: |
+        只读汇总当前顾客在指定门店的购物车行、件数、总额、不可售标记与收货地址列表，
+        并返回建议默认选中的地址 ID；不锁定购物车，也不创建订单。
+      operationId: getCheckoutPreview
+      parameters:
+        - name: storeId
+          in: query
+          required: true
+          description: 当前点单门店 ID。
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 结算确认页只读快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutPreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/orders/{orderId}:
     get:
       tags:
@@ -335,3 +370,61 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/CustomerOrderSummary'
+    CheckoutPreview:
+      type: object
+      required:
+        - storeId
+        - storeName
+        - storeOpen
+        - storeCity
+        - storeAddress
+        - openingHours
+        - items
+        - totalQuantity
+        - totalAmount
+        - hasUnavailableItems
+        - addresses
+      properties:
+        storeId:
+          type: integer
+          format: int64
+        storeName:
+          type: string
+        storeOpen:
+          type: boolean
+        storeCity:
+          type: string
+        storeAddress:
+          type: string
+        openingHours:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        totalQuantity:
+          type: integer
+          minimum: 0
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+        hasUnavailableItems:
+          type: boolean
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerAddress'
+        defaultAddressId:
+          type: integer
+          format: int64
+          nullable: true
+    CheckoutPreviewResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/CheckoutPreview'

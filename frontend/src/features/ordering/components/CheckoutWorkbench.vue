@@ -26,7 +26,7 @@ import {
   setDefaultAddressCommand,
 } from '../commands'
 import { orderingLabels } from '../labels'
-import { useAddressesQuery, useCartQuery } from '../queries'
+import { useCheckoutPreviewQuery } from '../queries'
 
 const props = defineProps<{ storeId: number | null }>()
 const emit = defineEmits<{
@@ -38,8 +38,7 @@ const emit = defineEmits<{
 const labels = computed(() => orderingLabels[locale.value])
 const queryClient = useQueryClient()
 const storeIdRef = computed(() => props.storeId)
-const cartQuery = useCartQuery(storeIdRef)
-const addressesQuery = useAddressesQuery()
+const previewQuery = useCheckoutPreviewQuery(storeIdRef)
 const selectedAddressId = ref<number | null>(null)
 const showAddressForm = ref(false)
 const addressPending = ref(false)
@@ -53,13 +52,13 @@ const recipientPhone = ref('')
 const city = ref('')
 const addressLine = ref('')
 
-const cart = computed(() => cartQuery.data.value ?? null)
-const addresses = computed(() => addressesQuery.data.value ?? [])
-const cartErrorStatus = computed(() => errorStatus(cartQuery.error.value))
-const addressErrorStatus = computed(() => errorStatus(addressesQuery.error.value))
-const cartHasUnavailable = computed(
-  () => cart.value?.items.some((item) => !item.isAvailable) ?? false,
+const preview = computed(() => previewQuery.data.value ?? null)
+const cart = computed(() =>
+  preview.value ? { ...preview.value, subtotal: preview.value.totalAmount } : null,
 )
+const addresses = computed(() => preview.value?.addresses ?? [])
+const previewErrorStatus = computed(() => errorStatus(previewQuery.error.value))
+const cartHasUnavailable = computed(() => preview.value?.hasUnavailableItems ?? false)
 const canSubmit = computed(
   () =>
     storeIdRef.value !== null &&
@@ -81,16 +80,19 @@ watch(
     }
     if (!list.some((address) => address.addressId === selectedAddressId.value)) {
       selectedAddressId.value =
-        list.find((address) => address.isDefault)?.addressId ?? list[0]?.addressId ?? null
+        preview.value?.defaultAddressId ??
+        list.find((address) => address.isDefault)?.addressId ??
+        list[0]?.addressId ??
+        null
     }
   },
   { immediate: true },
 )
 
 watch(
-  () => [cartQuery.isError.value, addressesQuery.isError.value],
+  () => previewQuery.isError.value,
   () => {
-    if (cartErrorStatus.value === 401 || addressErrorStatus.value === 401) emit('sign-in')
+    if (previewErrorStatus.value === 401) emit('sign-in')
   },
 )
 
@@ -173,7 +175,7 @@ async function submitOrder(): Promise<void> {
       emit('sign-in')
     } else if (error instanceof ApiRequestError && (error.status === 409 || error.status === 404)) {
       actionError.value = labels.value.common.cartChanged
-      await Promise.all([cartQuery.refetch(), addressesQuery.refetch()])
+      await previewQuery.refetch()
     } else if (error instanceof ApiRequestError && error.status === 403) {
       emit('sign-in')
     } else {
@@ -208,7 +210,7 @@ async function submitOrder(): Promise<void> {
     </div>
 
     <div
-      v-else-if="cartQuery.isPending.value || addressesQuery.isPending.value"
+      v-else-if="previewQuery.isPending.value"
       class="qb-card qb-checkout__loading"
       role="status"
     >
@@ -216,7 +218,7 @@ async function submitOrder(): Promise<void> {
       <span>{{ labels.common.loading }}</span>
     </div>
 
-    <div v-else-if="cartErrorStatus === 401 || addressErrorStatus === 401" class="qb-inline-state">
+    <div v-else-if="previewErrorStatus === 401" class="qb-inline-state">
       <QbState
         kind="forbidden"
         :title="labels.common.signInTitle"
@@ -226,7 +228,7 @@ async function submitOrder(): Promise<void> {
       />
     </div>
 
-    <div v-else-if="cartErrorStatus === 403 || addressErrorStatus === 403" class="qb-inline-state">
+    <div v-else-if="previewErrorStatus === 403" class="qb-inline-state">
       <QbState
         kind="forbidden"
         :title="labels.common.forbiddenTitle"
@@ -234,21 +236,13 @@ async function submitOrder(): Promise<void> {
       />
     </div>
 
-    <div
-      v-else-if="cartQuery.isError.value || addressesQuery.isError.value"
-      class="qb-inline-state"
-    >
+    <div v-else-if="previewQuery.isError.value" class="qb-inline-state">
       <QbState
         kind="error"
         :title="labels.common.loadFailedTitle"
         :description="labels.common.loadFailedDescription"
         :action-label="labels.common.retry"
-        @action="
-          () => {
-            cartQuery.refetch()
-            addressesQuery.refetch()
-          }
-        "
+        @action="previewQuery.refetch()"
       />
     </div>
 

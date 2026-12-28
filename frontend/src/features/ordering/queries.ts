@@ -1,5 +1,6 @@
 import type {
   Cart,
+  CheckoutPreview,
   CustomerAddress,
   CustomerOrderDetail,
   StoreMenu,
@@ -7,7 +8,10 @@ import type {
 } from '@/shared/api/generated/models'
 import { listCustomerAddresses } from '@/shared/api/generated/endpoints/customer-addresses/customer-addresses'
 import { getCart } from '@/shared/api/generated/endpoints/cart/cart'
-import { getCustomerOrder } from '@/shared/api/generated/endpoints/customer-orders/customer-orders'
+import {
+  getCheckoutPreview,
+  getCustomerOrder,
+} from '@/shared/api/generated/endpoints/customer-orders/customer-orders'
 import {
   getStoreMenu,
   searchStores,
@@ -20,6 +24,8 @@ export const orderingQueryKeys = {
   stores: (city: string, keyword: string) => ['ordering', 'stores', city, keyword] as const,
   menu: (storeId: number) => ['ordering', 'menu', storeId] as const,
   cart: (storeId: number) => ['ordering', 'cart', storeId] as const,
+  checkoutPreview: (storeId: number) => ['ordering', 'checkout-preview', storeId] as const,
+  checkoutPreviewRoot: ['ordering', 'checkout-preview'] as const,
   addresses: customerAddressesQueryKey,
   order: (orderId: number) => ['ordering', 'order', orderId] as const,
 }
@@ -62,6 +68,19 @@ export function useCartQuery(storeId: Ref<number | null>) {
     },
     enabled: computed(() => storeId.value !== null),
     staleTime: 0,
+  })
+}
+
+export function useCheckoutPreviewQuery(storeId: Ref<number | null>) {
+  return useQuery<CheckoutPreview>({
+    queryKey: computed(() => orderingQueryKeys.checkoutPreview(storeId.value ?? 0)),
+    queryFn: async ({ signal }) => {
+      if (storeId.value === null) return Promise.reject(new Error('Invalid store ID'))
+      return (await getCheckoutPreview({ storeId: storeId.value }, { signal })).data
+    },
+    enabled: computed(() => storeId.value !== null),
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
 }
 

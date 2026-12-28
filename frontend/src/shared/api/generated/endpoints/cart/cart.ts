@@ -12,7 +12,12 @@
  *
  * OpenAPI spec version: 0.5.0
  */
-import type { CartItemQuantityRequest, CartResponse, GetCartParams } from '../../models'
+import type {
+  CartItemQuantityRequest,
+  CartResponse,
+  ClearCartParams,
+  GetCartParams,
+} from '../../models'
 
 import { apiRequest } from '../../../request.ts'
 
@@ -76,6 +81,34 @@ export const getCart = async (
   return apiRequest<CartResponse>(getGetCartUrl(params), {
     ...options,
     method: 'GET',
+  })
+}
+
+export const getClearCartUrl = (params: ClearCartParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0 ? `/api/cart?${stringifiedParams}` : `/api/cart`
+}
+
+/**
+ * 删除当前顾客在指定门店的全部购物车项并返回空购物车，不影响顾客在其他门店的购物车。
+ * @summary 清空当前门店购物车
+ */
+export const clearCart = async (
+  params: ClearCartParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CartResponse> => {
+  return apiRequest<CartResponse>(getClearCartUrl(params), {
+    ...options,
+    method: 'DELETE',
   })
 }
 

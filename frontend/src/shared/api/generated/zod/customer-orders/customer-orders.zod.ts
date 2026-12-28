@@ -37,6 +37,17 @@ export const CreateOrderBody = zod.object({
 })
 
 /**
+ * 只读汇总当前顾客在指定门店的购物车行、件数、总额、不可售标记与收货地址列表，
+ * 并返回建议默认选中的地址 ID；不锁定购物车，也不创建订单。
+ * @summary 获取结算确认页预览
+ */
+export const getCheckoutPreviewQueryStoreIdMin = 1
+
+export const GetCheckoutPreviewQueryParams = zod.object({
+  storeId: zod.int().min(getCheckoutPreviewQueryStoreIdMin).describe('当前点单门店 ID。'),
+})
+
+/**
  * 仅订单所有者可读取，包含订单快照与明细，用于确认页和收银台。
  * @summary 获取当前顾客订单详情
  */

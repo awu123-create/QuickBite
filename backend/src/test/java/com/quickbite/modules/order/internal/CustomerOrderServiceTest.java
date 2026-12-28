@@ -2,28 +2,33 @@
  * 测试数据：
  * - 顾客 1 的查询结果固定包含订单 1010（READY）与订单 1014（CANCELLED）。
  * - 锁单使用地址 1、门店 1、购物车行 11/13：Herb Chicken Rice 32.00×2 与 Jasmine Iced Tea 12.00×1。
+ * - 结算预览使用门店 1（营业中）与地址 1（默认）和地址 2（非默认）；另一场景地址簿为空。
  * - 付款订单 2000 原为 PENDING_PAYMENT，总额 76.00；取消场景复用同金额订单。
  * - 非法用户 ID 使用 0；越权读取使用顾客 2 查看顾客 1 的订单 2000。
  *
  * 期望结果：
  * - 合法用户查询原样返回仓储结果，并传入正确的用户 ID。
  * - 非法用户 ID 在访问仓储前返回 400/40000。
+ * - 结算预览汇总商品件数、金额、不可售标记并选择默认地址；无地址时为 null，门店不存在返回 404。
  * - 锁单生成 76.00 的 PENDING_PAYMENT 订单、写入两条明细并仅删除两条已锁购物车行。
  * - 付款与取消均发布对应 OrderStatusChangedEvent；重复付款返回 409/40900。
- * - 越权详情返回 403/40300；共运行 7 个测试，期望 7 个通过。
+ * - 越权详情返回 403/40300；共运行 10 个测试，期望 10 个通过。
  *
  * 测试过程：
  * 1. 使用 Mockito 构造仓储、购物车锁单端口与事件发布器替身。
- * 2. 调用列表、详情、锁单、付款与取消，断言返回对象、异常和事件载荷。
+ * 2. 调用列表、详情、结算预览、锁单、付款与取消，断言返回对象、异常和事件载荷。
  * 3. 纯单元测试，不启动 Spring 上下文，不连接 MySQL。
  */
 package com.quickbite.modules.order.internal;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -90,6 +95,68 @@ class CustomerOrderServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, exception.status());
         assertEquals(40000, exception.code());
         verifyNoInteractions(customerOrderRepository);
+    }
+
+    /** 结算预览必须汇总本店购物车件数、金额、不可售标记并选择默认地址。 */
+    @Test
+    void buildsCheckoutPreviewWithTotalsAndDefaultAddress() {
+        when(customerOrderRepository.findStoreForCheckout(1L))
+                .thenReturn(java.util.Optional.of(new CustomerOrderRepository.CheckoutStoreRow(
+                        1L, "QuickBite Central Kitchen", true, "Shanghai", "18 People Road", "10:00-22:00")));
+        when(customerOrderRepository.listCheckoutItems(1L, 1L))
+                .thenReturn(List.of(
+                        checkoutItem(1L, 7L, "Herb Chicken Rice", "32.00", 2, "64.00", true),
+                        checkoutItem(3L, 2L, "Jasmine Iced Tea", "12.00", 1, "12.00", false)));
+        when(customerOrderRepository.listCheckoutAddresses(1L))
+                .thenReturn(List.of(checkoutAddress(2L, "Work", false), checkoutAddress(1L, "Home", true)));
+
+        CheckoutPreviewView preview = customerOrderService.getCheckoutPreview(1L, 1L);
+
+        assertEquals(1L, preview.storeId());
+        assertEquals("QuickBite Central Kitchen", preview.storeName());
+        assertTrue(preview.storeOpen());
+        assertEquals("Shanghai", preview.storeCity());
+        assertEquals("18 People Road", preview.storeAddress());
+        assertEquals("10:00-22:00", preview.openingHours());
+        assertEquals(2, preview.items().size());
+        assertEquals(3, preview.totalQuantity());
+        assertEquals(new BigDecimal("76.00"), preview.totalAmount());
+        assertTrue(preview.hasUnavailableItems());
+        assertEquals(2, preview.addresses().size());
+        assertEquals(1L, preview.defaultAddressId());
+    }
+
+    /** 地址簿为空时结算预览必须返回空的默认地址。 */
+    @Test
+    void checkoutPreviewReturnsNullDefaultAddressWhenAddressBookIsEmpty() {
+        when(customerOrderRepository.findStoreForCheckout(1L))
+                .thenReturn(java.util.Optional.of(new CustomerOrderRepository.CheckoutStoreRow(
+                        1L, "QuickBite Central Kitchen", false, "Shanghai", "18 People Road", "10:00-22:00")));
+        when(customerOrderRepository.listCheckoutItems(1L, 1L)).thenReturn(List.of());
+        when(customerOrderRepository.listCheckoutAddresses(1L)).thenReturn(List.of());
+
+        CheckoutPreviewView preview = customerOrderService.getCheckoutPreview(1L, 1L);
+
+        assertFalse(preview.storeOpen());
+        assertTrue(preview.items().isEmpty());
+        assertEquals(0, preview.totalQuantity());
+        assertEquals(new BigDecimal("0.00"), preview.totalAmount());
+        assertFalse(preview.hasUnavailableItems());
+        assertTrue(preview.addresses().isEmpty());
+        assertNull(preview.defaultAddressId());
+    }
+
+    /** 门店不存在时结算预览必须返回 404。 */
+    @Test
+    void checkoutPreviewRejectsMissingStore() {
+        when(customerOrderRepository.findStoreForCheckout(99L)).thenReturn(java.util.Optional.empty());
+
+        ApiException exception =
+                assertThrows(ApiException.class, () -> customerOrderService.getCheckoutPreview(1L, 99L));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.status());
+        assertEquals(40400, exception.code());
+        verifyNoInteractions(cartCheckoutPort, eventPublisher);
     }
 
     /** 锁单必须按锁定购物车快照创建订单、明细并清理已锁行。 */
@@ -199,6 +266,41 @@ class CustomerOrderServiceTest {
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertEquals(OrderStatus.CANCELLED.name(), eventCaptor.getValue().status());
         assertNotNull(eventCaptor.getValue().occurredAt());
+    }
+
+    private static CheckoutPreviewView.CheckoutItem checkoutItem(
+            long itemId,
+            long categoryId,
+            String name,
+            String price,
+            int quantity,
+            String lineTotal,
+            boolean isAvailable) {
+        return new CheckoutPreviewView.CheckoutItem(
+                itemId,
+                categoryId,
+                name,
+                null,
+                new BigDecimal(price),
+                null,
+                quantity,
+                new BigDecimal(lineTotal),
+                isAvailable);
+    }
+
+    private static CheckoutPreviewView.CheckoutAddress checkoutAddress(
+            long addressId, String label, boolean isDefault) {
+        Instant now = Instant.parse("2026-12-27T05:00:00Z");
+        return new CheckoutPreviewView.CheckoutAddress(
+                addressId,
+                label,
+                "Alex Morgan",
+                "13800001001",
+                "Shanghai",
+                "88 West Nanjing Road, Apt 602",
+                isDefault,
+                now,
+                now);
     }
 
     private static CustomerOrderRepository.OrderHeaderRow detailHeader(

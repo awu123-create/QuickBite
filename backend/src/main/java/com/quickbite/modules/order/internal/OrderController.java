@@ -9,12 +9,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -48,6 +50,19 @@ public class OrderController {
     public ApiResponse<List<CustomerOrderSummaryView>> listOrders(HttpServletRequest request) {
         long customerId = authService.requireCustomerId(request.getSession(false));
         return ApiResponse.ok(customerOrderService.listOrders(customerId));
+    }
+
+    /**
+     * 读取当前顾客在指定门店的结算确认页只读快照。
+     *
+     * @param storeId 门店 ID
+     * @param request 当前 HTTP 请求
+     * @return 结算确认页快照
+     */
+    @GetMapping("/checkout-preview")
+    public ApiResponse<CheckoutPreviewView> getCheckoutPreview(@RequestParam long storeId, HttpServletRequest request) {
+        long customerId = authService.requireCustomerId(request.getSession(false));
+        return ApiResponse.ok(customerOrderService.getCheckoutPreview(customerId, storeId));
     }
 
     /**
@@ -133,13 +148,13 @@ public class OrderController {
     }
 
     /**
-     * 将非法路径参数转换为 400 错误信封。
+     * 将非法路径参数或缺少查询参数转换为 400 错误信封。
      *
-     * @param exception 路径参数解析异常
+     * @param exception 请求参数异常
      * @return 400 错误信封
      */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Void>> handleInvalidPath(MethodArgumentTypeMismatchException exception) {
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRequest(Exception exception) {
         return badRequest();
     }
 

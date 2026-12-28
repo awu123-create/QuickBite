@@ -77,6 +77,115 @@ public class CustomerOrderRepository {
     }
 
     /**
+     * 读取结算确认页所需门店基础信息。
+     *
+     * @param storeId 门店 ID
+     * @return 门店存在时返回基础信息
+     */
+    public Optional<CheckoutStoreRow> findStoreForCheckout(long storeId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT store_id,
+                               name,
+                               is_open,
+                               city,
+                               address,
+                               opening_hours
+                          FROM store
+                         WHERE store_id = :storeId
+                        """)
+                .param("storeId", storeId)
+                .query((resultSet, rowNumber) -> new CheckoutStoreRow(
+                        resultSet.getLong("store_id"),
+                        resultSet.getString("name"),
+                        resultSet.getBoolean("is_open"),
+                        resultSet.getString("city"),
+                        resultSet.getString("address"),
+                        resultSet.getString("opening_hours")))
+                .optional();
+    }
+
+    /**
+     * 读取当前顾客指定门店的购物车行，用于结算页只读预览。
+     *
+     * @param userId 当前顾客用户 ID
+     * @param storeId 门店 ID
+     * @return 按加入顺序排列的购物车行
+     */
+    public List<CheckoutPreviewView.CheckoutItem> listCheckoutItems(long userId, long storeId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT ci.item_id,
+                               mi.category_id,
+                               mi.name,
+                               mi.description,
+                               mi.price,
+                               mi.image_url,
+                               ci.quantity,
+                               ROUND(mi.price * ci.quantity, 2) AS line_total,
+                               mi.is_available
+                          FROM cart_item ci
+                          JOIN menu_item mi ON mi.item_id = ci.item_id
+                          JOIN menu_category mc ON mc.category_id = mi.category_id
+                         WHERE ci.user_id = :userId
+                           AND mc.store_id = :storeId
+                         ORDER BY ci.created_at ASC, ci.cart_item_id ASC
+                        """)
+                .param("userId", userId)
+                .param("storeId", storeId)
+                .query((resultSet, rowNumber) -> new CheckoutPreviewView.CheckoutItem(
+                        resultSet.getLong("item_id"),
+                        resultSet.getLong("category_id"),
+                        resultSet.getString("name"),
+                        resultSet.getString("description"),
+                        resultSet.getBigDecimal("price"),
+                        resultSet.getString("image_url"),
+                        resultSet.getInt("quantity"),
+                        resultSet.getBigDecimal("line_total"),
+                        resultSet.getBoolean("is_available")))
+                .list();
+    }
+
+    /**
+     * 读取当前顾客结算页可选收货地址，默认地址优先。
+     *
+     * @param userId 当前顾客用户 ID
+     * @return 按默认优先与最近更新时间倒序排列的地址
+     */
+    public List<CheckoutPreviewView.CheckoutAddress> listCheckoutAddresses(long userId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT address_id,
+                               label,
+                               recipient_name,
+                               recipient_phone,
+                               city,
+                               address_line,
+                               is_default,
+                               created_at,
+                               updated_at
+                          FROM customer_address
+                         WHERE user_id = :userId
+                         ORDER BY is_default DESC, updated_at DESC, address_id DESC
+                        """)
+                .param("userId", userId)
+                .query((resultSet, rowNumber) -> new CheckoutPreviewView.CheckoutAddress(
+                        resultSet.getLong("address_id"),
+                        resultSet.getString("label"),
+                        resultSet.getString("recipient_name"),
+                        resultSet.getString("recipient_phone"),
+                        resultSet.getString("city"),
+                        resultSet.getString("address_line"),
+                        resultSet.getBoolean("is_default"),
+                        JdbcTime.instant(resultSet, "created_at"),
+                        JdbcTime.instant(resultSet, "updated_at")))
+                .list();
+    }
+
+    /**
      * 按订单 ID 查询订单详情头部，并返回真实所有者供服务层鉴权。
      *
      * @param orderId 订单 ID
@@ -349,6 +458,19 @@ public class CustomerOrderRepository {
             Instant paidAt,
             Instant createdAt,
             Instant updatedAt) {}
+
+    /**
+     * 结算确认页所需的门店基础信息。
+     *
+     * @param storeId 门店 ID
+     * @param name 门店名称
+     * @param isOpen 是否营业
+     * @param city 城市
+     * @param address 街道地址
+     * @param openingHours 营业时间
+     */
+    record CheckoutStoreRow(
+            long storeId, String name, boolean isOpen, String city, String address, String openingHours) {}
 
     /**
      * 当前顾客拥有的地址快照来源。

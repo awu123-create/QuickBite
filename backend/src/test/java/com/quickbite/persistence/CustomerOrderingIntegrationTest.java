@@ -1,20 +1,21 @@
 /*
  * 测试数据：
- * - V4 种子顾客 1 拥有地址 1（Home，默认）与地址 2（Work）；门店 1 营业。
- * - 门店 1 的 Herb Chicken Rice 单价 32.00、Jasmine Iced Tea 单价 12.00，均可用。
+ * - V4 种子顾客 1 拥有地址 1（Home，默认）与地址 2（Work）；门店 1、2 均营业。
+ * - 门店 1 的 Herb Chicken Rice 单价 32.00、Jasmine Iced Tea 单价 12.00，均可用；门店 2 的 Spicy Beef Noodles 单价 36.00。
  * - 门店 3 的 Yogurt Drink 标记为不可售；关键词 "rice" 可命中门店 1 的三种米饭菜品。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V7）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
  * - 搜店搜菜返回门店 1 及三个命中菜品，菜单查询保留不可售状态。
+ * - 结算预览汇总门店 1 的 3 件菜品与 76.00 总额并推荐默认地址 1；清空门店 1 不影响门店 2 购物车。
  * - 购物车加入 32.00×2 与 12.00×1 后小计 76.00；锁单生成 PENDING_PAYMENT 并清空本店购物车。
  * - 付款写入 CARD、paid_at，并将订单推进至 PAID；第二笔锁单可取消为 CANCELLED。
  * - 显式默认新地址会取消旧默认；删除后可重新提升剩余地址默认。
- * - 测试事务结束回滚；共运行 2 个测试，期望 2 个通过。
+ * - 测试事务结束回滚；共运行 3 个测试，期望 3 个通过。
  *
  * 测试过程：
- * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V5。
- * 2. 通过目录、菜单、购物车与订单服务完成一次下单、付款和另一笔未付取消。
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V7。
+ * 2. 通过目录、菜单、购物车、结算预览与订单服务完成预览、清空、下单、付款和另一笔未付取消。
  * 3. 通过地址服务完成新增默认地址、修改标签与删除，验证默认地址恢复。
  */
 package com.quickbite.persistence;
@@ -34,6 +35,7 @@ import com.quickbite.modules.cart.internal.CartView;
 import com.quickbite.modules.menu.internal.CustomerMenuService;
 import com.quickbite.modules.menu.internal.CustomerMenuView;
 import com.quickbite.modules.order.OrderStatus;
+import com.quickbite.modules.order.internal.CheckoutPreviewView;
 import com.quickbite.modules.order.internal.CreateOrderRequest;
 import com.quickbite.modules.order.internal.CustomerOrderDetailView;
 import com.quickbite.modules.order.internal.CustomerOrderService;
@@ -70,6 +72,38 @@ class CustomerOrderingIntegrationTest {
 
     @Autowired
     private CustomerOrderService customerOrderService;
+
+    /** 结算预览必须汇总本店购物车与默认地址，清空操作不得影响其他门店购物车。 */
+    @Test
+    void previewsCheckoutAndClearsOnlyCurrentStoreCart() {
+        cartService.setItemQuantity(1L, 1L, 2);
+        cartService.setItemQuantity(1L, 3L, 1);
+        cartService.setItemQuantity(1L, 6L, 1);
+
+        CheckoutPreviewView preview = customerOrderService.getCheckoutPreview(1L, 1L);
+
+        assertEquals(1L, preview.storeId());
+        assertEquals("QuickBite Central Kitchen", preview.storeName());
+        assertTrue(preview.storeOpen());
+        assertEquals("Shanghai", preview.storeCity());
+        assertEquals("18 People Road, Huangpu", preview.storeAddress());
+        assertEquals("10:00-22:00", preview.openingHours());
+        assertEquals(2, preview.items().size());
+        assertEquals(3, preview.totalQuantity());
+        assertEquals(0, new BigDecimal("76.00").compareTo(preview.totalAmount()));
+        assertFalse(preview.hasUnavailableItems());
+        assertEquals(2, preview.addresses().size());
+        assertEquals(1L, preview.defaultAddressId());
+
+        CartView cleared = cartService.clearCart(1L, 1L);
+        assertTrue(cleared.items().isEmpty());
+        assertEquals(0, cleared.totalQuantity());
+        assertEquals(0, BigDecimal.ZERO.compareTo(cleared.subtotal()));
+
+        CartView otherStoreCart = cartService.getCart(1L, 2L);
+        assertEquals(1, otherStoreCart.items().size());
+        assertEquals(0, new BigDecimal("36.00").compareTo(otherStoreCart.subtotal()));
+    }
 
     /** 从搜店到付款及另一笔未付取消的交易链路必须在真实数据库上闭环。 */
     @Test

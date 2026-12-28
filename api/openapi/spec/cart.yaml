@@ -32,6 +32,39 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Cart
+      summary: 清空当前门店购物车
+      description: |
+        删除当前顾客在指定门店的全部购物车项并返回空购物车，不影响顾客在其他门店的购物车。
+      operationId: clearCart
+      parameters:
+        - name: storeId
+          in: query
+          required: true
+          description: 要清空购物车的门店 ID。
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 清空后的门店购物车
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/cart/items/{itemId}:
     put:
       tags:

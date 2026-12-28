@@ -17,10 +17,11 @@ import {
   ReceiptText,
   ShoppingBag,
   Store,
+  Trash2,
   UtensilsCrossed,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { removeCartItemCommand, saveCartItemCommand } from '../commands'
+import { clearCartCommand, removeCartItemCommand, saveCartItemCommand } from '../commands'
 import { orderingLabels } from '../labels'
 import { useCartQuery, useStoreMenuQuery } from '../queries'
 
@@ -39,6 +40,7 @@ const storeIdRef = computed(() => props.storeId)
 const menuQuery = useStoreMenuQuery(storeIdRef)
 const cartQuery = useCartQuery(storeIdRef)
 const busyItemId = ref<number | null>(null)
+const clearingCart = ref(false)
 const actionError = ref('')
 const activeCategoryId = ref<number | null>(null)
 const failedImagePaths = ref(new Set<string>())
@@ -76,7 +78,8 @@ const canCheckout = computed(
     cart.value.items.length > 0 &&
     cart.value.storeOpen &&
     !cartHasUnavailable.value &&
-    busyItemId.value === null,
+    busyItemId.value === null &&
+    !clearingCart.value,
 )
 
 async function changeQuantity(itemId: number, nextQuantity: number): Promise<void> {
@@ -102,6 +105,23 @@ async function changeQuantity(itemId: number, nextQuantity: number): Promise<voi
     }
   } finally {
     busyItemId.value = null
+  }
+}
+
+async function clearCart(): Promise<void> {
+  if (props.storeId === null || clearingCart.value || busyItemId.value !== null) return
+  clearingCart.value = true
+  actionError.value = ''
+  try {
+    await clearCartCommand(queryClient, props.storeId)
+  } catch (error) {
+    if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
+      emit('sign-in')
+    } else {
+      actionError.value = labels.value.common.loadFailedDescription
+    }
+  } finally {
+    clearingCart.value = false
   }
 }
 
@@ -411,6 +431,22 @@ function scrollToCategory(categoryId: number): void {
               <dd>{{ formatMoney(cart.subtotal, locale) }}</dd>
             </div>
           </dl>
+
+          <Button
+            type="button"
+            class="qb-button qb-cart-panel__clear"
+            :disabled="clearingCart || busyItemId !== null"
+            @click="clearCart"
+          >
+            <LoaderCircle
+              v-if="clearingCart"
+              :size="15"
+              class="animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            <Trash2 v-else :size="15" aria-hidden="true" />
+            <span>{{ clearingCart ? labels.store.clearingCart : labels.store.clearCart }}</span>
+          </Button>
 
           <Button
             type="button"
@@ -781,8 +817,14 @@ function scrollToCategory(categoryId: number): void {
 }
 
 .qb-cart-panel__checkout,
-.qb-cart-panel__orders {
+.qb-cart-panel__orders,
+.qb-cart-panel__clear {
   width: 100%;
+}
+
+.qb-cart-panel__clear {
+  border-color: #e7c4c4;
+  color: #b42318;
 }
 
 .qb-mobile-cart-bar {

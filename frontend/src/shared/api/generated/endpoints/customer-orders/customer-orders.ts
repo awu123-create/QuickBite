@@ -13,9 +13,11 @@
  * OpenAPI spec version: 0.5.0
  */
 import type {
+  CheckoutPreviewResponse,
   CreateOrderRequest,
   CustomerOrderDetailResponse,
   CustomerOrderListResponse,
+  GetCheckoutPreviewParams,
   PayOrderRequest,
 } from '../../models'
 
@@ -91,6 +93,37 @@ export const listCustomerOrders = async (
   options?: Parameters<typeof apiRequest>[1],
 ): Promise<CustomerOrderListResponse> => {
   return apiRequest<CustomerOrderListResponse>(getListCustomerOrdersUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetCheckoutPreviewUrl = (params: GetCheckoutPreviewParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/orders/checkout-preview?${stringifiedParams}`
+    : `/api/orders/checkout-preview`
+}
+
+/**
+ * 只读汇总当前顾客在指定门店的购物车行、件数、总额、不可售标记与收货地址列表，
+ * 并返回建议默认选中的地址 ID；不锁定购物车，也不创建订单。
+ * @summary 获取结算确认页预览
+ */
+export const getCheckoutPreview = async (
+  params: GetCheckoutPreviewParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<CheckoutPreviewResponse> => {
+  return apiRequest<CheckoutPreviewResponse>(getGetCheckoutPreviewUrl(params), {
     ...options,
     method: 'GET',
   })

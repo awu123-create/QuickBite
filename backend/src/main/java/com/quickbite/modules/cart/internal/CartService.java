@@ -109,6 +109,30 @@ public class CartService {
         return getCart(userId, item.storeId());
     }
 
+    /**
+     * 清空当前顾客在指定门店的全部购物车项，不影响其他门店购物车。
+     *
+     * @param userId 当前顾客用户 ID
+     * @param storeId 门店 ID
+     * @return 清空后的门店购物车
+     */
+    @Transactional
+    public CartView clearCart(long userId, long storeId) {
+        requirePositive(userId, "userId");
+        requirePositive(storeId, "storeId");
+        CartRepository.StoreState store = cartRepository
+                .findStore(storeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 40400, "Store not found."));
+        cartRepository.clearStoreItems(userId, storeId);
+        return new CartView(
+                storeId,
+                store.name(),
+                store.isOpen(),
+                List.of(),
+                BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY),
+                0);
+    }
+
     private static void requirePositive(long value, String fieldName) {
         if (value <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, 40000, "Invalid " + fieldName + ".");

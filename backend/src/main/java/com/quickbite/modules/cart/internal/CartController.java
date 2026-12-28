@@ -53,6 +53,19 @@ public class CartController {
     }
 
     /**
+     * 清空当前顾客在指定门店的全部购物车项。
+     *
+     * @param storeId 门店 ID
+     * @param request 当前请求
+     * @return 清空后的门店购物车
+     */
+    @DeleteMapping
+    public ApiResponse<CartView> clearCart(@RequestParam long storeId, HttpServletRequest request) {
+        long userId = authService.requireCustomerId(request.getSession(false));
+        return ApiResponse.ok(cartService.clearCart(userId, storeId));
+    }
+
+    /**
      * 新增或覆盖购物车菜品数量。
      *
      * @param itemId 菜品 ID

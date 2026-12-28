@@ -53,6 +53,8 @@ export interface OrderingLabels {
     subtotal: string
     totalItems: string
     checkout: string
+    clearCart: string
+    clearingCart: string
     closedNotice: string
     unavailableNotice: string
     signInCart: string
@@ -176,6 +178,8 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       subtotal: 'Subtotal',
       totalItems: 'items',
       checkout: 'Continue to checkout',
+      clearCart: 'Clear cart',
+      clearingCart: 'Clearing',
       closedNotice: 'This store is closed. Checkout is unavailable.',
       unavailableNotice: 'Remove unavailable items before checkout.',
       signInCart: 'Sign in to add dishes and check out.',
@@ -297,6 +301,8 @@ export const orderingLabels: Record<Locale, OrderingLabels> = {
       subtotal: '小计',
       totalItems: '件',
       checkout: '去确认订单',
+      clearCart: '清空购物车',
+      clearingCart: '清空中',
       closedNotice: '门店已打烊，无法继续结算。',
       unavailableNotice: '结算前请移除不可售菜品。',
       signInCart: '登录后即可加入购物车并结算。',

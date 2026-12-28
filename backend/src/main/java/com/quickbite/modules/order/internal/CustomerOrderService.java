@@ -56,6 +56,53 @@ public class CustomerOrderService {
     }
 
     /**
+     * 读取结算确认页所需的本店购物车、金额汇总与顾客收货地址。
+     *
+     * @param userId 当前顾客用户 ID
+     * @param storeId 门店 ID
+     * @return 结算确认页只读快照
+     */
+    @Transactional(readOnly = true)
+    public CheckoutPreviewView getCheckoutPreview(long userId, long storeId) {
+        requirePositive(userId, "userId");
+        requirePositive(storeId, "storeId");
+        CustomerOrderRepository.CheckoutStoreRow store = customerOrderRepository
+                .findStoreForCheckout(storeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 40400, "Store not found."));
+
+        List<CheckoutPreviewView.CheckoutItem> items = customerOrderRepository.listCheckoutItems(userId, storeId);
+        int totalQuantity = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+        boolean hasUnavailableItems = false;
+        for (CheckoutPreviewView.CheckoutItem item : items) {
+            totalQuantity += item.quantity();
+            totalAmount = totalAmount.add(item.lineTotal());
+            hasUnavailableItems = hasUnavailableItems || !item.isAvailable();
+        }
+
+        List<CheckoutPreviewView.CheckoutAddress> addresses = customerOrderRepository.listCheckoutAddresses(userId);
+        Long defaultAddressId = addresses.stream()
+                .filter(CheckoutPreviewView.CheckoutAddress::isDefault)
+                .map(CheckoutPreviewView.CheckoutAddress::addressId)
+                .findFirst()
+                .orElse(addresses.isEmpty() ? null : addresses.getFirst().addressId());
+
+        return new CheckoutPreviewView(
+                store.storeId(),
+                store.name(),
+                store.isOpen(),
+                store.city(),
+                store.address(),
+                store.openingHours(),
+                items,
+                totalQuantity,
+                totalAmount,
+                hasUnavailableItems,
+                addresses,
+                defaultAddressId);
+    }
+
+    /**
      * 查询当前顾客拥有的订单详情与成交明细。
      *
      * @param userId 当前顾客用户 ID

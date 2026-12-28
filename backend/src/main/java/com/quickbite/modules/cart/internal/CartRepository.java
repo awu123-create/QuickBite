@@ -145,6 +145,31 @@ public class CartRepository {
     }
 
     /**
+     * 删除当前顾客指定门店的全部购物车项。
+     *
+     * @param userId 当前顾客用户 ID
+     * @param storeId 门店 ID
+     * @return 受影响行数
+     */
+    public int clearStoreItems(long userId, long storeId) {
+        return jdbcClient
+                .sql(
+                        """
+                        DELETE FROM cart_item
+                         WHERE user_id = :userId
+                           AND item_id IN (
+                               SELECT mi.item_id
+                                 FROM menu_item mi
+                                 JOIN menu_category mc ON mc.category_id = mi.category_id
+                                WHERE mc.store_id = :storeId
+                           )
+                        """)
+                .param("userId", userId)
+                .param("storeId", storeId)
+                .update();
+    }
+
+    /**
      * 在锁单事务中锁定并返回指定门店的购物车行。
      *
      * @param userId 当前顾客用户 ID

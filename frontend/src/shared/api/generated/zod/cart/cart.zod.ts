@@ -25,6 +25,16 @@ export const GetCartQueryParams = zod.object({
 })
 
 /**
+ * 删除当前顾客在指定门店的全部购物车项并返回空购物车，不影响顾客在其他门店的购物车。
+ * @summary 清空当前门店购物车
+ */
+export const clearCartQueryStoreIdMin = 1
+
+export const ClearCartQueryParams = zod.object({
+  storeId: zod.int().min(clearCartQueryStoreIdMin).describe('要清空购物车的门店 ID。'),
+})
+
+/**
  * 新增或覆盖当前顾客购物车中的菜品数量。菜品必须存在且可售、门店必须营业；
  * 数量范围为 1 至 99，超限返回 400。
  * @summary 设置菜品数量
