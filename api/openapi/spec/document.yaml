@@ -25,6 +25,8 @@ tags:
     description: 骑手注册、登录、登出与当前登录用户资料
   - name: Merchant Orders
     description: 商家门店订单快照、接单、出餐和门店订单 SSE
+  - name: Merchant Stores
+    description: 当前商家账号的多门店查询与新增
   - name: Courier
     description: 骑手资料、听单状态、待抢配送池、抢单取送和骑手 SSE
   - name: Customer Tracking

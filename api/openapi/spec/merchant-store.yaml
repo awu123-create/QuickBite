@@ -1,0 +1,162 @@
+paths:
+  /api/merchant/stores:
+    get:
+      tags:
+        - Merchant Stores
+      summary: 获取当前商家的门店列表
+      description: |
+        返回当前登录商家账号通过 `merchant_store` 授权管理的全部门店。
+        结果按首店创建顺序排列，供订单与菜单工作台选择当前门店。
+      operationId: listMerchantStores
+      responses:
+        '200':
+          description: 当前商家的授权门店列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantStoreListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Merchant Stores
+      summary: 为当前商家新增门店
+      description: |
+        在同一事务内创建新 `store` 并为当前登录商家账号写入 `merchant_store`
+        授权关系。商家注册时创建首店的规则保持不变，后续门店统一通过本接口新增。
+      operationId: createMerchantStore
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantStoreCreateRequest'
+            example:
+              name: East Branch
+              city: Shanghai
+              address: 100 East Road
+              phone: 021-55501000
+              openingHours: 09:00-21:00
+              cuisineType: Chinese
+              description: Neighborhood kitchen
+      responses:
+        '201':
+          description: 创建后的门店资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantStoreResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    MerchantStoreCreateRequest:
+      type: object
+      required:
+        - name
+        - city
+        - address
+        - phone
+        - openingHours
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: 门店名称。
+        city:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: 门店所在城市。
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 门店街道地址。
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: 门店联系电话。
+        openingHours:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: 营业时间说明。
+        cuisineType:
+          type: string
+          maxLength: 60
+          nullable: true
+          description: 门店菜系；可省略。
+        description:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: 门店简介；可省略。
+    MerchantStore:
+      type: object
+      required:
+        - storeId
+        - name
+        - city
+        - address
+        - phone
+        - openingHours
+        - isOpen
+      properties:
+        storeId:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+        cuisineType:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+        city:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        openingHours:
+          type: string
+        isOpen:
+          type: boolean
+    MerchantStoreListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MerchantStore'
+    MerchantStoreResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/MerchantStore'

@@ -1,6 +1,8 @@
 package com.quickbite.modules.store.internal;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -19,6 +21,68 @@ public class StoreRepository {
      */
     public StoreRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
+    }
+
+    /**
+     * 查询指定商家账号拥有的全部门店。
+     *
+     * @param merchantId 商家用户 ID
+     * @return 按授权创建顺序排列的门店列表
+     */
+    public List<MerchantStoreView> listByMerchant(long merchantId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT s.store_id,
+                               s.name,
+                               s.cuisine_type,
+                               s.description,
+                               s.logo_url,
+                               s.city,
+                               s.address,
+                               s.phone,
+                               s.opening_hours,
+                               s.is_open
+                          FROM store s
+                          JOIN merchant_store ms ON ms.store_id = s.store_id
+                         WHERE ms.user_id = :merchantId
+                         ORDER BY ms.created_at ASC, s.store_id ASC
+                        """)
+                .param("merchantId", merchantId)
+                .query((resultSet, rowNumber) -> mapStore(resultSet))
+                .list();
+    }
+
+    /**
+     * 查询指定商家账号拥有的单家门店。
+     *
+     * @param merchantId 商家用户 ID
+     * @param storeId 门店 ID
+     * @return 门店存在且属于该商家时返回资料
+     */
+    public Optional<MerchantStoreView> findByMerchant(long merchantId, long storeId) {
+        return jdbcClient
+                .sql(
+                        """
+                        SELECT s.store_id,
+                               s.name,
+                               s.cuisine_type,
+                               s.description,
+                               s.logo_url,
+                               s.city,
+                               s.address,
+                               s.phone,
+                               s.opening_hours,
+                               s.is_open
+                          FROM store s
+                          JOIN merchant_store ms ON ms.store_id = s.store_id
+                         WHERE ms.user_id = :merchantId
+                           AND s.store_id = :storeId
+                        """)
+                .param("merchantId", merchantId)
+                .param("storeId", storeId)
+                .query((resultSet, rowNumber) -> mapStore(resultSet))
+                .optional();
     }
 
     /**
@@ -83,5 +147,19 @@ public class StoreRepository {
             throw new IllegalStateException("Merchant store authorization was not inserted.");
         }
         return storeId;
+    }
+
+    private static MerchantStoreView mapStore(java.sql.ResultSet resultSet) throws java.sql.SQLException {
+        return new MerchantStoreView(
+                resultSet.getLong("store_id"),
+                resultSet.getString("name"),
+                resultSet.getString("cuisine_type"),
+                resultSet.getString("description"),
+                resultSet.getString("logo_url"),
+                resultSet.getString("city"),
+                resultSet.getString("address"),
+                resultSet.getString("phone"),
+                resultSet.getString("opening_hours"),
+                resultSet.getBoolean("is_open"));
     }
 }
