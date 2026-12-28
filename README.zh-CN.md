@@ -17,3 +17,19 @@
 ## 项目文档
 
 - **需求边界、已决事项、13 表模型、四人分工表与开发规范**：[docs/PROJECT_SPEC.zh-CN.md](./docs/PROJECT_SPEC.zh-CN.md)（[English](./docs/PROJECT_SPEC.md)）
+
+## Android APK
+
+Android 工程使用 Capacitor，由一个 Android 项目构建三个角色端 debug APK：
+
+- `com.quickbite.customer`
+- `com.quickbite.courier`
+- `com.quickbite.merchant`
+
+三个 APK 都从 `CAPACITOR_SERVER_URL` 加载同一前端服务，因此 `/api`、Session Cookie 和 SSE 保持同源。真机测试时填写宿主机局域网地址，例如：
+
+```bash
+make android-debug CAPACITOR_SERVER_URL=http://192.168.1.10:5173
+```
+
+构建产物位于 `frontend/android/app/build/outputs/apk/{customer,courier,merchant}/debug/`。本机需要 Android SDK API 37。
