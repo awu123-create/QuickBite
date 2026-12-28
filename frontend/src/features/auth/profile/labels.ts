@@ -1,19 +1,14 @@
 import type { Locale } from '@/shared/i18n'
 
 export interface ProfileLabels {
-  eyebrow: string
   title: string
-  subtitle: string
   loading: string
   profileTitle: string
-  profileDescription: string
   fullName: string
   fullNamePlaceholder: string
   phone: string
   phonePlaceholder: string
-  phoneHint: string
   email: string
-  emailHint: string
   role: string
   roleCustomer: string
   roleMerchant: string
@@ -30,7 +25,6 @@ export interface ProfileLabels {
   signInDescription: string
   signIn: string
   addressesTitle: string
-  addressesDescription: string
   addressForbidden: string
   addAddress: string
   newAddressTitle: string
@@ -46,7 +40,6 @@ export interface ProfileLabels {
   addressLine: string
   addressLinePlaceholder: string
   defaultAddress: string
-  defaultHint: string
   defaultBadge: string
   saveAddress: string
   savingAddress: string
@@ -56,7 +49,6 @@ export interface ProfileLabels {
   addressDeleteFailed: string
   loadAddressesFailed: string
   noAddresses: string
-  noAddressesDescription: string
   setDefault: string
   edit: string
   delete: string
@@ -67,21 +59,14 @@ export interface ProfileLabels {
 
 export const profileLabels: Record<Locale, ProfileLabels> = {
   en: {
-    eyebrow: 'Account',
-    title: 'Profile & addresses',
-    subtitle:
-      'Keep your contact details current and manage the delivery addresses used at checkout.',
+    title: 'Profile',
     loading: 'Loading...',
-    profileTitle: 'Personal details',
-    profileDescription:
-      'Update the name and phone number shown in QuickBite. Your phone number is your sign-in identifier.',
+    profileTitle: 'Basic information',
     fullName: 'Full name',
     fullNamePlaceholder: 'e.g. Alex Morgan',
     phone: 'Phone number',
     phonePlaceholder: '+86 138 0000 0000',
-    phoneHint: 'Required and unique. Changing it changes the number you sign in with.',
     email: 'Email',
-    emailHint: 'Email is shown for reference and cannot be changed here.',
     role: 'Account role',
     roleCustomer: 'Customer',
     roleMerchant: 'Merchant',
@@ -97,9 +82,7 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     signInTitle: 'Sign in to manage your profile',
     signInDescription: 'Your profile and address book are only available to signed-in accounts.',
     signIn: 'Sign in',
-    addressesTitle: 'Address book',
-    addressesDescription:
-      'Addresses marked as default are selected first at checkout. You can edit or remove an address at any time.',
+    addressesTitle: 'Addresses',
     addressForbidden: 'The address book is available to customer accounts.',
     addAddress: 'Add address',
     newAddressTitle: 'New delivery address',
@@ -115,7 +98,6 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     addressLine: 'Street address',
     addressLinePlaceholder: 'Building, street, apartment and room',
     defaultAddress: 'Set as default address',
-    defaultHint: 'The default address is preselected at checkout.',
     defaultBadge: 'Default',
     saveAddress: 'Save address',
     savingAddress: 'Saving...',
@@ -125,8 +107,7 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     addressDeleteFailed: 'Could not delete the address. Try again.',
     loadAddressesFailed:
       'The address book could not be loaded. Check the connection and try again.',
-    noAddresses: 'No delivery addresses yet',
-    noAddressesDescription: 'Add an address to make checkout faster and more accurate.',
+    noAddresses: 'No addresses yet',
     setDefault: 'Set default',
     edit: 'Edit',
     delete: 'Delete',
@@ -135,19 +116,14 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     editUnavailable: 'Editing addresses is not available for this account.',
   },
   zh: {
-    eyebrow: '账户',
-    title: '个人资料与地址簿',
-    subtitle: '维护联系方式，并管理结账时使用的收货地址。',
+    title: '个人资料',
     loading: '加载中...',
-    profileTitle: '个人资料',
-    profileDescription: '更新 QuickBite 中显示的姓名和手机号。手机号同时是登录标识。',
+    profileTitle: '基本信息',
     fullName: '姓名',
     fullNamePlaceholder: '例如：Alex Morgan',
     phone: '手机号',
     phonePlaceholder: '+86 138 0000 0000',
-    phoneHint: '必填且唯一。修改后请使用新手机号登录。',
     email: '邮箱',
-    emailHint: '邮箱仅用于展示，不能在此修改。',
     role: '账户角色',
     roleCustomer: '顾客',
     roleMerchant: '商家',
@@ -163,8 +139,7 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     signInTitle: '登录后管理个人资料',
     signInDescription: '个人资料和地址簿仅对已登录账户开放。',
     signIn: '登录',
-    addressesTitle: '地址簿',
-    addressesDescription: '默认地址会在结账时优先选中；你可以随时编辑或删除地址。',
+    addressesTitle: '地址',
     addressForbidden: '地址簿仅对顾客账户开放。',
     addAddress: '新增地址',
     newAddressTitle: '新增收货地址',
@@ -180,7 +155,6 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     addressLine: '详细地址',
     addressLinePlaceholder: '楼栋、街道、门牌号、房间号',
     defaultAddress: '设为默认地址',
-    defaultHint: '结账时会优先选中默认地址。',
     defaultBadge: '默认',
     saveAddress: '保存地址',
     savingAddress: '保存中...',
@@ -189,8 +163,7 @@ export const profileLabels: Record<Locale, ProfileLabels> = {
     addressDeleted: '地址已删除。',
     addressDeleteFailed: '删除失败，请重试。',
     loadAddressesFailed: '无法加载地址簿，请检查网络连接后重试。',
-    noAddresses: '还没有收货地址',
-    noAddressesDescription: '添加一个地址，让结账更快、更准确。',
+    noAddresses: '暂无地址',
     setDefault: '设为默认',
     edit: '编辑',
     delete: '删除',
