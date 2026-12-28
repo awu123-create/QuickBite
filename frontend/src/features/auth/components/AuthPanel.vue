@@ -4,6 +4,7 @@ import type { AuthUser, RegisterRequest } from '@/shared/api/generated/models'
 import { UserRole } from '@/shared/api/generated/models/userRole'
 import { VehicleType } from '@/shared/api/generated/models/vehicleType'
 import { locale } from '@/shared/i18n'
+import { appVariantRole, isRoleAllowedForApp } from '@/shared/platform/appVariant'
 import { Button } from '@ui-sdk/vue/button'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/vue/field'
 import { Input } from '@ui-sdk/vue/input'
@@ -25,7 +26,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { Check, ChevronDown, Eye, LoaderCircle, LockKeyhole } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { authLabels } from '../labels'
-import { registerAccountAndSignIn, signInWithPassword } from '../queries'
+import { registerAccountAndSignIn, signInWithPassword, signOutCurrentUser } from '../queries'
 
 type AuthMode = 'login' | 'register'
 
@@ -42,7 +43,7 @@ const phone = ref('')
 const email = ref('')
 const password = ref('')
 const fullName = ref('')
-const role = ref<UserRole>(UserRole.CUSTOMER)
+const role = ref<UserRole>(appVariantRole.value ?? UserRole.CUSTOMER)
 const vehicleType = ref<VehicleType>(VehicleType.EBIKE)
 const storeName = ref('')
 const storeCity = ref('')
@@ -62,11 +63,17 @@ const vehicleItems = computed(() => [
   { value: VehicleType.MOTORCYCLE, label: labels.value.vehicleMotorcycle },
 ])
 
-const roleItems = computed<Array<{ value: UserRole; label: string }>>(() => [
-  { value: UserRole.CUSTOMER, label: labels.value.roleCustomer },
-  { value: UserRole.MERCHANT, label: labels.value.roleMerchant },
-  { value: UserRole.COURIER, label: labels.value.roleCourier },
-])
+const nativeRoleLocked = computed(() => appVariantRole.value !== null)
+
+const roleItems = computed<Array<{ value: UserRole; label: string }>>(() => {
+  const items = [
+    { value: UserRole.CUSTOMER, label: labels.value.roleCustomer },
+    { value: UserRole.MERCHANT, label: labels.value.roleMerchant },
+    { value: UserRole.COURIER, label: labels.value.roleCourier },
+  ]
+  const expectedRole = appVariantRole.value
+  return expectedRole === null ? items : items.filter((item) => item.value === expectedRole)
+})
 
 const isMerchant = computed(() => role.value === UserRole.MERCHANT)
 const isCourier = computed(() => role.value === UserRole.COURIER)
@@ -85,6 +92,11 @@ async function submitLogin(): Promise<void> {
       phone: phone.value.trim(),
       password: password.value,
     })
+    if (!isRoleAllowedForApp(user.role)) {
+      await signOutCurrentUser(queryClient).catch(() => undefined)
+      errorMessage.value = labels.value.wrongAppRole
+      return
+    }
     emit('authenticated', user)
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 401) {
@@ -127,6 +139,11 @@ async function submitRegistration(): Promise<void> {
   pending.value = true
   try {
     const user = await registerAccountAndSignIn(queryClient, buildRegistrationRequest())
+    if (!isRoleAllowedForApp(user.role)) {
+      await signOutCurrentUser(queryClient).catch(() => undefined)
+      errorMessage.value = labels.value.wrongAppRole
+      return
+    }
     successMessage.value = labels.value.registrationSuccess
     emit('authenticated', user)
   } catch (error) {
@@ -225,7 +242,7 @@ function handleModeChange(next: AuthMode | null): void {
 
         <TabsPanel value="register" class="qb-auth-panel__panel">
           <form class="qb-form-stack" @submit.prevent="submitRegistration">
-            <Field name="register-role">
+            <Field v-if="!nativeRoleLocked" name="register-role">
               <FieldLabel>{{ labels.role }}</FieldLabel>
               <div class="qb-role-picker" role="group" :aria-label="labels.role">
                 <Button

@@ -14,8 +14,10 @@ IT_MYSQL_PORT ?= 13306
 IT_MYSQL_CONTAINER ?= $(IT_PROJECT)-mysql
 IT_DB_URL := jdbc:mysql://localhost:$(IT_MYSQL_PORT)/quickbite?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
 FRONTEND_DEPS_STAMP := frontend/node_modules/.package-lock.json
+ANDROID_HOME ?= $(HOME)/Android/Sdk
+CAPACITOR_SERVER_URL ?=
 
-.PHONY: help setup-hooks format openapi-check backend-verify backend-it frontend-verify check
+.PHONY: help setup-hooks format openapi-check backend-verify backend-it frontend-verify check android-sync android-debug
 
 help:
 	@echo "QuickBite commands:"
@@ -26,6 +28,8 @@ help:
 	@echo "  make frontend-verify  Run frontend oxfmt, oxlint boundaries, vue-tsc & vite build"
 	@echo "  make check            Run all container-free checks (openapi + backend + frontend)"
 	@echo "  make backend-it       Run integration tests against an isolated MySQL 8.4 container"
+	@echo "  make android-sync     Sync frontend assets and server URL into Capacitor Android"
+	@echo "  make android-debug    Build customer, courier and merchant debug APKs"
 
 setup-hooks:
 	pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
@@ -106,3 +110,11 @@ backend-it:
 		$(COMPOSE) -p $(IT_PROJECT) logs --no-color --tail=200 >&2; \
 	fi; \
 	exit $$status
+
+android-sync: $(FRONTEND_DEPS_STAMP)
+	@test -n "$(CAPACITOR_SERVER_URL)" || (echo "CAPACITOR_SERVER_URL is required, for example http://192.168.1.10:5173" >&2; exit 2)
+	cd frontend && CAPACITOR_SERVER_URL="$(CAPACITOR_SERVER_URL)" npm run android:sync
+
+android-debug: $(FRONTEND_DEPS_STAMP)
+	@test -n "$(CAPACITOR_SERVER_URL)" || (echo "CAPACITOR_SERVER_URL is required, for example http://192.168.1.10:5173" >&2; exit 2)
+	cd frontend && CAPACITOR_SERVER_URL="$(CAPACITOR_SERVER_URL)" ANDROID_HOME="$(ANDROID_HOME)" npm run android:debug-apks
