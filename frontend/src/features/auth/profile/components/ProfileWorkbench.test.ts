@@ -114,7 +114,7 @@ describe('ProfileWorkbench', () => {
       }
       if (url.endsWith('/api/addresses') && init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>
-        return envelope({ ...address, ...body, addressId: 2, isDefault: false }, 201)
+        return envelope({ ...address, ...body, addressId: 2, isDefault: false })
       }
       throw new Error(`Unexpected request: ${init?.method ?? 'GET'} ${url}`)
     })
