@@ -45,6 +45,8 @@ tags:
     description: 商家菜品图片与顾客评价晒图上传及同源读取
   - name: Merchant Menu
     description: 当前授权门店的分类与菜品管理
+  - name: Merchant Analytics
+    description: 单店视角的经营数据看板与复杂 SQL 指标
 components:
   securitySchemes:
     cookieAuth:

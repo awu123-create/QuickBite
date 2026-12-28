@@ -1,0 +1,416 @@
+paths:
+  /api/merchant/stores/{storeId}/analytics:
+    get:
+      tags:
+        - Merchant Analytics
+      summary: 获取当前门店经营数据看板快照
+      description: |
+        当前会话必须为商家，且对路径 `storeId` 拥有 `merchant_store` 管理授权。
+        在同一只读事务快照内返回全部经营指标；订单经营口径仅统计 `PAID`、`PREPARING`、
+        `READY`、`DELIVERING`、`DELIVERED`，排除未付款与已取消订单。空门店返回零值、空列表与 `null` 均值。
+      operationId: getMerchantAnalytics
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: 当前授权门店的经营数据看板快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantAnalyticsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    MerchantAnalyticsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessMeta'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/MerchantAnalyticsSnapshot'
+    MerchantAnalyticsSnapshot:
+      type: object
+      required:
+        - storeId
+        - asOfDate
+        - generatedAt
+        - sales
+        - customerSales
+        - unsoldItems
+        - categoryHierarchy
+        - itemRevenue
+        - trend
+        - aboveStoreAverageItems
+        - categoryPremiumItems
+        - audiences
+        - fulfillmentOrders
+        - fullCoverageCustomers
+      properties:
+        storeId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 当前授权门店 ID。
+        asOfDate:
+          type: string
+          format: date
+          description: 数据库业务统计基准日期（会话时区 +08:00 下的 CURRENT_DATE）。
+        generatedAt:
+          type: string
+          format: date-time
+          description: 快照生成的 UTC 时间戳。
+        sales:
+          $ref: '#/components/schemas/AnalyticsSalesSummary'
+        customerSales:
+          type: array
+          maxItems: 10
+          description: 顾客消费排行（内连接），按营收降序。
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerSalesRow'
+        unsoldItems:
+          type: array
+          maxItems: 50
+          description: 当前菜单中无有效付款销量的菜品（左外连接）。
+          items:
+            $ref: '#/components/schemas/AnalyticsUnsoldItemRow'
+        categoryHierarchy:
+          type: array
+          maxItems: 50
+          description: 本店分类与父分类名称（自连接）。
+          items:
+            $ref: '#/components/schemas/AnalyticsCategoryHierarchyRow'
+        itemRevenue:
+          type: array
+          maxItems: 10
+          description: 菜品销量与营收排行（按订单成交快照单价汇总）。
+          items:
+            $ref: '#/components/schemas/AnalyticsItemRevenueRow'
+        trend:
+          $ref: '#/components/schemas/AnalyticsDeliveryTrend'
+        aboveStoreAverageItems:
+          type: array
+          maxItems: 50
+          description: 售价高于本店平均售价的在售与下架全部菜品。
+          items:
+            $ref: '#/components/schemas/AnalyticsPricedItemRow'
+        categoryPremiumItems:
+          type: array
+          maxItems: 50
+          description: 售价高于所属分类平均价的菜品。
+          items:
+            $ref: '#/components/schemas/AnalyticsPricedItemRow'
+        audiences:
+          $ref: '#/components/schemas/AnalyticsAudienceSets'
+        fulfillmentOrders:
+          type: array
+          maxItems: 10
+          description: 最近已付款订单的多表履约概览。
+          items:
+            $ref: '#/components/schemas/AnalyticsFulfillmentOrderRow'
+        fullCoverageCustomers:
+          type: array
+          maxItems: 50
+          description: 在本店买遍全部非空分类的全满贯顾客（关系除法）。
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerIdentityRow'
+    AnalyticsSalesSummary:
+      type: object
+      required:
+        - paidOrderCount
+        - revenue
+        - averageOrderValue
+      properties:
+        paidOrderCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 已付款及后续履约状态订单数。
+        revenue:
+          type: number
+          format: double
+          minimum: 0
+          description: 已付款订单总营收（无订单时为 0）。
+        averageOrderValue:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          description: 客单价；无已付款订单时为 null。
+    AnalyticsCustomerSalesRow:
+      type: object
+      required:
+        - userId
+        - customerName
+        - orderCount
+        - revenue
+      properties:
+        userId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 顾客用户 ID。
+        customerName:
+          type: string
+          description: 顾客姓名。
+        orderCount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 该顾客在本店的已付款订单数。
+        revenue:
+          type: number
+          format: double
+          minimum: 0
+          description: 该顾客在本店的已付款消费总额。
+    AnalyticsUnsoldItemRow:
+      type: object
+      required:
+        - itemId
+        - itemName
+        - categoryId
+        - categoryName
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 菜品 ID。
+        itemName:
+          type: string
+          description: 菜品当前名称。
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 所属分类 ID。
+        categoryName:
+          type: string
+          description: 所属分类名称。
+    AnalyticsCategoryHierarchyRow:
+      type: object
+      required:
+        - categoryId
+        - categoryName
+        - parentId
+        - parentName
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 分类 ID。
+        categoryName:
+          type: string
+          description: 分类名称。
+        parentId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: 父分类 ID；一级分类为 null。
+        parentName:
+          type: string
+          nullable: true
+          description: 父分类名称；一级分类为 null。
+    AnalyticsItemRevenueRow:
+      type: object
+      required:
+        - itemId
+        - itemName
+        - unitsSold
+        - revenue
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: 菜品 ID；菜品被物理删除后快照外键为 null。
+        itemName:
+          type: string
+          description: 成交时的菜品名称快照。
+        unitsSold:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 已付款成交份数。
+        revenue:
+          type: number
+          format: double
+          minimum: 0
+          description: 按成交单价快照汇总的分项营收。
+    AnalyticsDailyTrendPoint:
+      type: object
+      required:
+        - date
+        - orderCount
+        - revenue
+      properties:
+        date:
+          type: string
+          format: date
+          description: 付款业务日期。
+        orderCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 当日已付款订单数；无单日期为 0。
+        revenue:
+          type: number
+          format: double
+          minimum: 0
+          description: 当日已付款营收；无单日期为 0。
+    AnalyticsDeliveryTrend:
+      type: object
+      required:
+        - days
+        - completedDeliveryCount
+        - averageDeliveryMinutes
+      properties:
+        days:
+          type: array
+          minItems: 30
+          maxItems: 30
+          description: 近 30 个自然日（含基准日）按付款日期排列的单量趋势，无单日期补零。
+          items:
+            $ref: '#/components/schemas/AnalyticsDailyTrendPoint'
+        completedDeliveryCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 近 30 天完成送达的订单数。
+        averageDeliveryMinutes:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          description: 取餐至送达的平均分钟数（保留一位小数）；无完成配送时为 null。
+    AnalyticsPricedItemRow:
+      type: object
+      required:
+        - itemId
+        - itemName
+        - categoryName
+        - price
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 菜品 ID。
+        itemName:
+          type: string
+          description: 菜品名称。
+        categoryName:
+          type: string
+          description: 所属分类名称。
+        price:
+          type: number
+          format: double
+          minimum: 0
+          description: 当前菜品标价。
+    AnalyticsCustomerIdentityRow:
+      type: object
+      required:
+        - userId
+        - customerName
+      properties:
+        userId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 顾客用户 ID。
+        customerName:
+          type: string
+          description: 顾客姓名。
+    AnalyticsAudienceSets:
+      type: object
+      required:
+        - orderedOrReviewed
+        - orderedAndReviewed
+        - orderedNotReviewed
+      properties:
+        orderedOrReviewed:
+          type: array
+          maxItems: 50
+          description: 下单或评价顾客去重合集。
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerIdentityRow'
+        orderedAndReviewed:
+          type: array
+          maxItems: 50
+          description: 既下单又写过评价的顾客交集。
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerIdentityRow'
+        orderedNotReviewed:
+          type: array
+          maxItems: 50
+          description: 已付款下单但尚未评价的顾客差集（待邀评顾客）。
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerIdentityRow'
+    AnalyticsFulfillmentOrderRow:
+      type: object
+      required:
+        - orderId
+        - storeName
+        - customerName
+        - status
+        - totalAmount
+        - paymentMethod
+        - courierName
+        - pickedUpAt
+        - deliveredAt
+        - rating
+      properties:
+        orderId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 订单 ID。
+        storeName:
+          type: string
+          description: 门店名称。
+        customerName:
+          type: string
+          description: 下单顾客姓名。
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        totalAmount:
+          type: number
+          format: double
+          minimum: 0
+          description: 订单总金额快照。
+        paymentMethod:
+          type: string
+          maxLength: 32
+          nullable: true
+          description: 支付方式（CARD / WALLET / CASH）。
+        courierName:
+          type: string
+          nullable: true
+          description: 已分配骑手的姓名；未分配时为 null。
+        pickedUpAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 骑手取餐时间（UTC）；未取餐时为 null。
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 确认送达时间（UTC）；未送达时为 null。
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+          description: 订单评分；未评价时为 null。
