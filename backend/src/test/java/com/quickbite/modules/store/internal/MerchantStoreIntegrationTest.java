@@ -4,7 +4,7 @@
  * - 新注册商家手机号 "13800002991" 的首店为 Integration Kitchen。
  * - 新商家第二家门店为 Integration East Branch / Shanghai / 200 Integration Road /
  *   021-55502991 / 08:00-20:00 / Chinese / Second location。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（执行当前全部 Flyway 迁移）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
  * - 种子商家查询到的门店集合恰好是 1、2、3，不包含其他商家门店。
@@ -13,7 +13,7 @@
  * - 测试事务结束时回滚，不污染种子数据库；共运行 2 个测试，期望 2 个通过。
  *
  * 测试过程：
- * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V5。
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行当前全部迁移。
  * 2. 调用 MerchantStoreService 查询种子商家门店并核对集合。
  * 3. 注册新商家、创建第二家门店，再查询数据库和两商家门店列表。
  */
@@ -65,18 +65,20 @@ class MerchantStoreIntegrationTest {
     /** 新商家新增门店必须同时写入 store 与 merchant_store，并与其他商家隔离。 */
     @Test
     void newMerchantCreatesSecondStoreOwnedBySameAccount() {
-        SessionUser merchant = authService.registerMerchant(
-                null,
-                "secret1234",
-                "Chain Owner",
-                "13800002991",
-                "Integration Kitchen",
-                "Shanghai",
-                "100 Integration Road",
-                "021-55502990",
-                "09:00-21:00",
-                null,
-                null);
+        SessionUser merchant = authService
+                .registerMerchant(
+                        null,
+                        "secret1234",
+                        "Chain Owner",
+                        "13800002991",
+                        "Integration Kitchen",
+                        "Shanghai",
+                        "100 Integration Road",
+                        "021-55502990",
+                        "09:00-21:00",
+                        null,
+                        null)
+                .sessionUser();
 
         MerchantStoreView created = merchantStoreService.createStore(
                 merchant.userId(),

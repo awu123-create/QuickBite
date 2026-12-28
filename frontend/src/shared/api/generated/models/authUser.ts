@@ -24,5 +24,6 @@ export interface AuthUser {
   fullName: string
   /** 唯一登录手机号。 */
   phone: string
+  /** 当前会话激活的角色。 */
   role: UserRole
 }

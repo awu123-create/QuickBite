@@ -1,10 +1,10 @@
 /*
  * 测试数据：
  * - 生产类导入根包 com.quickbite（排除测试类），模块切片包模式 com.quickbite.modules.(*)..。
- * - 表归属注册表共 13 张表：app_user(auth)、customer_address(address)、store(store)、
- *   merchant_store(store)、menu_category(menu)、menu_item(menu)、cart_item(cart)、
- *   orders(order)、order_item(order)、courier(courier)、delivery(delivery)、
- *   review(review)、review_image(review)；与 V1__create_tables.sql 建表集合对账。
+ * - 表归属注册表共 14 张表：V1 基线 13 张（app_user(auth)、customer_address(address)、
+ *   store(store)、merchant_store(store)、menu_category(menu)、menu_item(menu)、cart_item(cart)、
+ *   orders(order)、order_item(order)、courier(courier)、delivery(delivery)、review(review)、
+ *   review_image(review)）加 V7 新增 user_role(auth)；与全部迁移建表集合对账且 V1 仍保持 13 张。
  * - 夹具类：AlphaConsumer（访问本模块 internal 与 beta 公开 API）、AlphaViolator（跨模块访问
  *   beta.internal）、CommonViolator（非模块包访问 beta.internal）。
  * - 临时目录正反样例：跨模块 UPDATE/DELETE、非模块包 INSERT、归属模块内合法 UPDATE 与带
@@ -12,7 +12,7 @@
  *
  * 期望结果：
  * - platform 不依赖 modules；各业务模块切片无循环依赖；模块外生产类不依赖模块 internal 包；
- *   生产类无字段注入；迁移建表集合与 13 表注册表完全一致；现有源码无越权写表 SQL。
+ *   生产类无字段注入；全部迁移建表集合与 14 表注册表完全一致；现有源码无越权写表 SQL。
  * - 合法夹具通过 internal 访问规则，跨模块与非模块违规夹具分别被规则拦截。
  * - 写表扫描正例 0 误报，反例准确捕获全部违规写表且不命中 SELECT 与注释。
  *
@@ -70,12 +70,14 @@ class ModuleArchitectureTest {
 
     private static final Path PRODUCTION_SOURCE_ROOT = Path.of("src", "main", "java", "com", "quickbite");
 
-    private static final Path CREATE_TABLE_MIGRATION =
-            Path.of("src", "main", "resources", "db", "migration", "V1__create_tables.sql");
+    private static final Path MIGRATION_DIRECTORY = Path.of("src", "main", "resources", "db", "migration");
 
-    /** 13 张关系表到唯一业务归属模块的映射。 */
+    private static final Path BASELINE_CREATE_TABLE_MIGRATION = MIGRATION_DIRECTORY.resolve("V1__create_tables.sql");
+
+    /** 关系表到唯一业务归属模块的映射（含 V7 新增的 user_role）。 */
     private static final Map<String, String> EXCLUSIVE_TABLE_OWNERS = Map.ofEntries(
             Map.entry("app_user", "auth"),
+            Map.entry("user_role", "auth"),
             Map.entry("customer_address", "address"),
             Map.entry("store", "store"),
             Map.entry("merchant_store", "store"),
@@ -166,18 +168,25 @@ class ModuleArchitectureTest {
         assertTrue(error.getMessage().contains("BetaSecret"), error.getMessage());
     }
 
-    /** 对照 V1__create_tables.sql 校验 13 张表注册表不多不少。 */
+    /** 对照 V1 基线与全部迁移脚本校验表注册表不多不少，且 V1 保持 13 张不变。 */
     @Test
-    void migrationV1Tables_matchExclusiveTableRegistry() throws IOException {
-        assertTrue(Files.isRegularFile(CREATE_TABLE_MIGRATION), "找不到迁移脚本: " + CREATE_TABLE_MIGRATION);
-        String sql = Files.readString(CREATE_TABLE_MIGRATION, StandardCharsets.UTF_8);
-        Matcher matcher = CREATE_TABLE_PATTERN.matcher(sql);
-        Set<String> createdTables = new TreeSet<>();
-        while (matcher.find()) {
-            createdTables.add(matcher.group(1).toLowerCase(Locale.ROOT));
+    void migrationTables_matchExclusiveTableRegistry() throws IOException {
+        assertTrue(Files.isRegularFile(BASELINE_CREATE_TABLE_MIGRATION), "找不到基线迁移脚本");
+        Set<String> baselineTables =
+                extractCreatedTables(Files.readString(BASELINE_CREATE_TABLE_MIGRATION, StandardCharsets.UTF_8));
+        assertEquals(13, baselineTables.size(), "V1 基线建表数量必须为 13");
+
+        Set<String> allCreatedTables = new TreeSet<>();
+        try (Stream<Path> migrations = Files.list(MIGRATION_DIRECTORY)) {
+            for (Path migration : migrations
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().matches("V\\d+__.*\\.sql"))
+                    .sorted()
+                    .toList()) {
+                allCreatedTables.addAll(extractCreatedTables(Files.readString(migration, StandardCharsets.UTF_8)));
+            }
         }
-        assertEquals(13, createdTables.size(), "V1 建表数量必须为 13");
-        assertEquals(new TreeSet<>(EXCLUSIVE_TABLE_OWNERS.keySet()), createdTables);
+        assertEquals(new TreeSet<>(EXCLUSIVE_TABLE_OWNERS.keySet()), allCreatedTables);
     }
 
     /** 扫描生产源码，确保写表 SQL 只出现在归属模块 modules/<owner> 下。 */
@@ -253,6 +262,15 @@ class ModuleArchitectureTest {
         assertEquals(1, offenders.get("courier").size(), offenders.toString());
         assertEquals(1, offenders.get("review").size(), offenders.toString());
         assertEquals(1, offenders.get("orders").size(), offenders.toString());
+    }
+
+    private static Set<String> extractCreatedTables(String sql) {
+        Matcher matcher = CREATE_TABLE_PATTERN.matcher(sql);
+        Set<String> createdTables = new TreeSet<>();
+        while (matcher.find()) {
+            createdTables.add(matcher.group(1).toLowerCase(Locale.ROOT));
+        }
+        return createdTables;
     }
 
     private static ArchRule noExternalAccessToModuleInternal(String rootPackage) {

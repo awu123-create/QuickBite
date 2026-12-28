@@ -14,7 +14,7 @@
  */
 
 /**
- * 用户角色，与 `app_user.role` 和 Session 角色一致。
+ * 角色枚举，合法取值对应 `user_role.role`；`AuthUser.role` 表示当前会话激活的角色。
  */
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
 

@@ -19,9 +19,13 @@ class CourierRegistrationAdapter implements CourierRegistrationPort {
         this.courierRepository = courierRepository;
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
+    @Override
+    public boolean hasCourier(long userId) {
+        return courierRepository.findById(userId).isPresent();
+    }
+
+    /** {@inheritDoc} */
     @Override
     public void createCourier(long userId, String vehicleType, boolean isAvailable) {
         VehicleType parsedVehicleType;

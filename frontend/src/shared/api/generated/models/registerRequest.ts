@@ -17,24 +17,25 @@ import type { VehicleType } from './vehicleType.ts'
 
 export interface RegisterRequest {
   /**
-   * 可选联系邮箱；空白值写为 null，不参与登录和唯一性校验。
+   * 可选联系邮箱；空白值写为 null，不参与登录；已有账号补绑角色时不覆盖原邮箱。
    * @maxLength 120
    * @nullable
    */
   email?: string | null
   /**
-   * 明文密码，服务端使用 BCrypt 存储哈希。
+   * 明文密码，新账号用 BCrypt 存储哈希；已有手机号补绑角色时用于校验原密码。
    * @minLength 8
    * @maxLength 72
    */
   password: string
   /**
+   * 新账号姓名；已有手机号补绑角色时忽略，不覆盖原账号姓名。
    * @minLength 1
    * @maxLength 80
    */
   fullName: string
   /**
-   * 必填的唯一登录手机号；重复返回 409。
+   * 必填的全局唯一登录手机号；已有手机号补绑角色时密码不一致返回 401，并发新建冲突返回 409。
    * @minLength 1
    * @maxLength 30
    */

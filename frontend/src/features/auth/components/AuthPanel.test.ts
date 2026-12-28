@@ -71,6 +71,13 @@ describe('AuthPanel', () => {
     vi.stubGlobal('fetch', fetchMock)
     const wrapper = mountAuthPanel()
 
+    const courierButton = wrapper
+      .get('[data-testid="login-role-picker"]')
+      .findAll('.qb-role-option')
+      .find((button) => button.text().trim() === 'Courier')
+    if (!courierButton) throw new Error('Login courier role button was not found')
+    await courierButton.trigger('click')
+
     await wrapper.get('input[name="login-phone"]').setValue('13800001003')
     await wrapper.get('input[name="password"]').setValue('demo1234')
     await wrapper.get('form').trigger('submit')
@@ -83,6 +90,7 @@ describe('AuthPanel', () => {
     expect(requestBody(fetchMock)).toEqual({
       phone: '13800001003',
       password: 'demo1234',
+      role: 'COURIER',
     })
     expect(wrapper.emitted('authenticated')).toEqual([[user]])
   })
@@ -135,6 +143,7 @@ describe('AuthPanel', () => {
     await openRegistration(wrapper)
 
     const merchant = wrapper
+      .get('[data-testid="register-role-picker"]')
       .findAll('.qb-role-option')
       .find((button) => button.text().trim() === 'Merchant')
     if (!merchant) throw new Error('Merchant role button was not found')
@@ -186,6 +195,7 @@ describe('AuthPanel', () => {
     await openRegistration(wrapper)
 
     const courier = wrapper
+      .get('[data-testid="register-role-picker"]')
       .findAll('.qb-role-option')
       .find((button) => button.text().trim() === 'Courier')
     if (!courier) throw new Error('Courier role button was not found')

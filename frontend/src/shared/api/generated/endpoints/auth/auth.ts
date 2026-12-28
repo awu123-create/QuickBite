@@ -62,12 +62,14 @@ export const getRegisterAccountUrl = () => {
 }
 
 /**
- * 支持 `CUSTOMER`、`MERCHANT`、`COURIER` 三种角色自助注册，成功后直接绑定 `HttpSession`。
- * 顾客只写 `app_user`；骑手同事务初始化 `courier`，且必须提供 `vehicleType`；
- * 商家同事务创建首店与 `merchant_store` 授权，且必须提供首店必填字段。
- * 手机号是必填的唯一登录标识；缺少角色专属字段或角色非法返回 `400`，
- * 手机号重复返回 `409`。邮箱可选且不参与登录。
- * @summary 注册三角色账户并建立登录会话
+ * 支持 `CUSTOMER`、`MERCHANT`、`COURIER` 三种角色自助注册与角色补绑，角色归属存入 `user_role(user_id, role)`。
+ * 新手机号同事务写 `app_user` 与首个 `user_role`；顾客无额外档案；新增 `COURIER` 角色关系时初始化 `courier`
+ * （必须提供 `vehicleType`，已有骑手档案则复用）；新增 `MERCHANT` 角色关系时按表单创建门店与 `merchant_store` 授权。
+ * 手机号在 `app_user` 上保持全局唯一且为登录标识：手机号已存在时校验密码与已有账号一致后补绑所选角色，
+ * 请求中的 `fullName`/`email` 不覆盖原账号资料，密码不一致返回 `401`。账号已拥有所选角色时不重复创建
+ * 角色行、档案或门店，直接建立该角色的 `HttpSession` 并返回 `200`；新建账户或新增角色关系返回 `201`。
+ * 缺少角色专属字段或角色非法返回 `400`，并发新建同手机号冲突返回 `409`。邮箱可选且不参与登录。
+ * @summary 注册账户或为已有手机号补绑角色并建立登录会话
  */
 export const registerAccount = async (
   registerRequest: RegisterRequest,
@@ -86,9 +88,10 @@ export const getLoginUrl = () => {
 }
 
 /**
- * 使用 BCrypt 校验手机号与密码，成功后重建 `HttpSession` 并写入当前用户快照。
- * 凭证错误统一返回 `401`。
- * @summary 手机号密码登录
+ * 使用 BCrypt 校验手机号与密码，并校验 `user_role` 中是否存在该账号的所选 `(user_id, role)` 角色关系。
+ * 成功后重建 `HttpSession` 并写入绑定该角色的 `SessionUser`，本次会话只以该角色工作。
+ * 密码错误或账号未拥有该角色统一返回 `401`。
+ * @summary 按角色入口登录
  */
 export const login = async (
   loginRequest: LoginRequest,
@@ -124,7 +127,7 @@ export const getGetCurrentUserUrl = () => {
 }
 
 /**
- * 返回当前会话用户的基本资料与角色，不包含密码哈希。
+ * 返回当前会话用户的基本资料与本次会话激活的角色 `role`，不包含密码哈希。
  * @summary 获取当前登录用户资料
  */
 export const getCurrentUser = async (

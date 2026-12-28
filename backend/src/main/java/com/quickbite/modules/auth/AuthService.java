@@ -8,7 +8,9 @@ import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
 import jakarta.servlet.http.HttpSession;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,43 +57,44 @@ public class AuthService {
     }
 
     /**
-     * 创建顾客账户。
+     * 注册或为顾客角色补绑账号并建立顾客会话快照。
      *
      * @param email 可选联系邮箱；空白值写为 {@code null}
      * @param rawPassword 明文密码，长度 8 至 72 个字符
      * @param fullName 用户姓名，去除首尾空白后长度不超过 80
      * @param phone 唯一登录手机号，必填；去除首尾空白且长度不超过 30
-     * @return 新建顾客的会话用户快照
+     * @return 注册/补绑结果，含当前角色为 {@code CUSTOMER} 的会话快照与是否新增角色关系
      */
     @Transactional
-    public SessionUser registerCustomer(String email, String rawPassword, String fullName, String phone) {
+    public RegistrationResult registerCustomer(String email, String rawPassword, String fullName, String phone) {
         AccountFields account = normalizeAccount(email, rawPassword, fullName, phone);
-        long userId = insertAccount(account, SessionRole.CUSTOMER);
-        return new SessionUser(userId, SessionRole.CUSTOMER);
+        return registerOrAttach(account, SessionRole.CUSTOMER, userId -> {});
     }
 
     /**
-     * 在同一事务内创建骑手账户与初始骑手档案。
+     * 在同一事务内注册或补绑骑手角色；新增角色关系且尚无骑手档案时创建骑手档案。
      *
      * @param email 可选联系邮箱；空白值写为 {@code null}
      * @param rawPassword 明文密码，长度 8 至 72 个字符
      * @param fullName 用户姓名，去除首尾空白后长度不超过 80
      * @param phone 唯一登录手机号，必填；去除首尾空白且长度不超过 30
      * @param vehicleType 初始车型，仅允许 {@code BICYCLE}、{@code EBIKE}、{@code MOTORCYCLE}
-     * @return 新建骑手的会话用户快照，角色固定为 {@code COURIER}
+     * @return 注册/补绑结果，含当前角色为 {@code COURIER} 的会话快照
      */
     @Transactional
-    public SessionUser registerCourier(
+    public RegistrationResult registerCourier(
             String email, String rawPassword, String fullName, String phone, String vehicleType) {
         AccountFields account = normalizeAccount(email, rawPassword, fullName, phone);
         String normalizedVehicleType = requireVehicleType(vehicleType);
-        long userId = insertAccount(account, SessionRole.COURIER);
-        courierRegistrationPort.createCourier(userId, normalizedVehicleType, true);
-        return new SessionUser(userId, SessionRole.COURIER);
+        return registerOrAttach(account, SessionRole.COURIER, userId -> {
+            if (!courierRegistrationPort.hasCourier(userId)) {
+                courierRegistrationPort.createCourier(userId, normalizedVehicleType, true);
+            }
+        });
     }
 
     /**
-     * 在同一事务内创建商家账户、首家门店与商家门店授权。
+     * 在同一事务内注册或补绑商家角色；新增角色关系时按表单创建门店并写入授权。
      *
      * @param email 可选联系邮箱；空白值写为 {@code null}
      * @param rawPassword 明文密码
@@ -104,10 +107,10 @@ public class AuthService {
      * @param storeOpeningHours 首店营业时间
      * @param storeCuisineType 首店菜系，可为空
      * @param storeDescription 首店简介，可为空
-     * @return 新建商家的会话用户快照
+     * @return 注册/补绑结果，含当前角色为 {@code MERCHANT} 的会话快照
      */
     @Transactional
-    public SessionUser registerMerchant(
+    public RegistrationResult registerMerchant(
             String email,
             String rawPassword,
             String fullName,
@@ -128,39 +131,45 @@ public class AuthService {
         String normalizedCuisineType = normalizeOptionalBoundedText(storeCuisineType, "storeCuisineType", 60);
         String normalizedDescription = normalizeOptionalBoundedText(storeDescription, "storeDescription", 500);
 
-        long userId = insertAccount(account, SessionRole.MERCHANT);
-        merchantRegistrationPort.createMerchantStore(
-                userId,
-                normalizedStoreName,
-                normalizedStoreCity,
-                normalizedStoreAddress,
-                normalizedStorePhone,
-                normalizedOpeningHours,
-                normalizedCuisineType,
-                normalizedDescription);
-        return new SessionUser(userId, SessionRole.MERCHANT);
+        return registerOrAttach(
+                account,
+                SessionRole.MERCHANT,
+                userId -> merchantRegistrationPort.createMerchantStore(
+                        userId,
+                        normalizedStoreName,
+                        normalizedStoreCity,
+                        normalizedStoreAddress,
+                        normalizedStorePhone,
+                        normalizedOpeningHours,
+                        normalizedCuisineType,
+                        normalizedDescription));
     }
 
     /**
-     * 校验手机号与密码并返回登录用户。
+     * 校验手机号、密码与目标角色归属后返回绑定该当前角色的会话用户。
      *
      * @param phone 唯一登录手机号
      * @param rawPassword 明文密码
-     * @return 登录成功后的会话用户快照
+     * @param role 登录入口选择的角色，必须已记录在该账号的 {@code user_role} 中
+     * @return 以该角色为当前会话角色的会话用户快照
      */
     @Transactional(readOnly = true)
-    public SessionUser authenticate(String phone, String rawPassword) {
+    public SessionUser authenticate(String phone, String rawPassword, SessionRole role) {
         String normalizedPhone = requirePhone(phone);
         if (rawPassword == null || rawPassword.isBlank()) {
             throw AuthException.badRequest("password is required.");
         }
+        if (role == null) {
+            throw AuthException.badRequest("role is required.");
+        }
         StoredUser user = appUserRepository
                 .findByPhone(normalizedPhone)
                 .orElseThrow(() -> AuthException.unauthorized(INVALID_CREDENTIALS_MESSAGE));
-        if (!passwordEncoder.matches(rawPassword, user.passwordHash())) {
+        if (!passwordEncoder.matches(rawPassword, user.passwordHash())
+                || !appUserRepository.hasRole(user.userId(), role)) {
             throw AuthException.unauthorized(INVALID_CREDENTIALS_MESSAGE);
         }
-        return new SessionUser(user.userId(), user.role());
+        return new SessionUser(user.userId(), role);
     }
 
     /**
@@ -242,35 +251,36 @@ public class AuthService {
     }
 
     /**
-     * 查询当前登录用户的公开资料快照，不包含密码哈希。
+     * 查询当前会话用户的公开资料快照，角色取当前会话角色。
      *
-     * @param userId 用户 ID
+     * @param sessionUser 当前会话用户
      * @return 用户资料快照
      */
     @Transactional(readOnly = true)
-    public AuthUser getUser(long userId) {
-        if (userId <= 0) {
+    public AuthUser getUser(SessionUser sessionUser) {
+        if (sessionUser == null || sessionUser.userId() <= 0) {
             throw AuthException.unauthorized("Session user is unavailable.");
         }
         return appUserRepository
-                .findById(userId)
-                .map(StoredUser::toAuthUser)
+                .findById(sessionUser.userId())
+                .map(stored -> stored.toAuthUser(sessionUser.role()))
                 .orElseThrow(() -> AuthException.unauthorized("Session user is unavailable."));
     }
 
     /**
      * 更新当前用户姓名与手机号；省略字段时保持原值。
      *
-     * @param userId 当前用户 ID
+     * @param sessionUser 当前会话用户
      * @param fullName 新姓名；为 {@code null} 时保持原值
      * @param phone 新唯一手机号；为 {@code null} 时保持原值，空白字符串返回 400
      * @return 更新后的公开用户资料
      */
     @Transactional
-    public AuthUser updateProfile(long userId, String fullName, String phone) {
-        if (userId <= 0) {
+    public AuthUser updateProfile(SessionUser sessionUser, String fullName, String phone) {
+        if (sessionUser == null || sessionUser.userId() <= 0) {
             throw AuthException.unauthorized("Session user is unavailable.");
         }
+        long userId = sessionUser.userId();
         StoredUser current = appUserRepository
                 .findById(userId)
                 .orElseThrow(() -> AuthException.unauthorized("Session user is unavailable."));
@@ -280,7 +290,7 @@ public class AuthService {
         try {
             return appUserRepository
                     .updateProfile(userId, nextFullName, nextPhone)
-                    .map(StoredUser::toAuthUser)
+                    .map(stored -> stored.toAuthUser(sessionUser.role()))
                     .orElseThrow(() -> AuthException.unauthorized("Session user is unavailable."));
         } catch (DuplicateKeyException exception) {
             throw AuthException.conflict("Phone number is already registered.");
@@ -295,16 +305,35 @@ public class AuthService {
         return new AccountFields(normalizedEmail, rawPassword, normalizedFullName, normalizedPhone);
     }
 
-    private long insertAccount(AccountFields account, SessionRole role) {
-        if (appUserRepository.existsByPhone(account.phone())) {
-            throw AuthException.conflict("Phone number is already registered.");
+    /**
+     * 新手机号创建账户并写入首个角色；已有手机号校验密码后为同一账户补绑角色。
+     *
+     * <p>已拥有目标角色时不重复执行角色档案或门店创建回调，直接返回幂等会话结果。
+     */
+    private RegistrationResult registerOrAttach(
+            AccountFields account, SessionRole role, Consumer<Long> createRoleProfile) {
+        Optional<StoredUser> existing = appUserRepository.findByPhone(account.phone());
+        long userId;
+        if (existing.isPresent()) {
+            StoredUser current = existing.get();
+            if (!passwordEncoder.matches(account.rawPassword(), current.passwordHash())) {
+                throw AuthException.unauthorized(INVALID_CREDENTIALS_MESSAGE);
+            }
+            userId = current.userId();
+        } else {
+            String passwordHash = passwordEncoder.encode(account.rawPassword());
+            try {
+                userId = appUserRepository.insert(account.email(), passwordHash, account.fullName(), account.phone());
+            } catch (DuplicateKeyException exception) {
+                throw AuthException.conflict("Phone number is already registered.");
+            }
         }
-        String passwordHash = passwordEncoder.encode(account.rawPassword());
-        try {
-            return appUserRepository.insert(account.email(), passwordHash, account.fullName(), account.phone(), role);
-        } catch (DuplicateKeyException exception) {
-            throw AuthException.conflict("Phone number is already registered.");
+
+        boolean created = appUserRepository.insertRoleIfAbsent(userId, role);
+        if (created) {
+            createRoleProfile.accept(userId);
         }
+        return new RegistrationResult(new SessionUser(userId, role), created);
     }
 
     private static String normalizeOptionalEmail(String email) {
@@ -376,4 +405,18 @@ public class AuthService {
     }
 
     private record AccountFields(String email, String rawPassword, String fullName, String phone) {}
+
+    /**
+     * 注册或角色补绑结果。
+     *
+     * @param sessionUser 本次建立会话的用户快照，角色为请求目标角色
+     * @param created 是否新建了 {@code user_role} 角色关系；已拥有该角色时为 {@code false}
+     */
+    public record RegistrationResult(SessionUser sessionUser, boolean created) {
+        public RegistrationResult {
+            if (sessionUser == null) {
+                throw new IllegalArgumentException("sessionUser must not be null.");
+            }
+        }
+    }
 }

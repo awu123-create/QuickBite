@@ -68,6 +68,7 @@ describe('auth query cache isolation', () => {
     const user = await signInWithPassword(queryClient, {
       phone: '13800001003',
       password: 'demo1234',
+      role: 'COURIER',
     })
 
     expect(user.role).toBe('COURIER')
@@ -129,6 +130,7 @@ describe('auth query cache isolation', () => {
     await signInWithPassword(queryClient, {
       phone: '13800001003',
       password: 'demo1234',
+      role: 'COURIER',
     })
     await flushPromises()
 

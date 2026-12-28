@@ -12,7 +12,11 @@
  *
  * OpenAPI spec version: 0.5.0
  */
+import type { UserRole } from './userRole.ts'
 
+/**
+ * 手机号密码与目标角色登录；账号须已在 `user_role` 中拥有所选角色。
+ */
 export interface LoginRequest {
   /**
    * 唯一登录手机号。
@@ -25,4 +29,5 @@ export interface LoginRequest {
    * @maxLength 72
    */
   password: string
+  role: UserRole
 }

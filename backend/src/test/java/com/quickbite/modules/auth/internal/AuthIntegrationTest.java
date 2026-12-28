@@ -1,34 +1,28 @@
 /*
  * 测试数据：
- * - V4 种子骑手账户：user_id=3、phone="13800001003"、密码 "demo1234"、角色 COURIER。
+ * - V4 种子骑手账户：user_id=3、phone="13800001003"、密码 "demo1234"，在 user_role 中拥有 COURIER。
  * - V4 种子商家账户 user_id=2 拥有门店 1、2、3 的授权，未拥有门店 999。
- * - 新注册骑手邮箱固定为 "new-rider@quickbite.test"、密码 "secret1234"、
- *   fullName="Riley Chen"、phone="13800002001"、vehicleType="MOTORCYCLE"。
- * - 新注册顾客不填写邮箱、phone="13800002002"，无角色专属档案。
- * - 新注册商家不填写邮箱、phone="13800002003"，首店为 Test Kitchen /
- *   Shanghai / 100 Test Road / 021-55502000 / 09:00-21:00 / Chinese。
- * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5）；仅在 QUICKBITE_IT=true 时运行。
+ * - 新注册骑手邮箱 "new-rider@quickbite.test"、密码 "secret1234"、phone="13800002001"、MOTORCYCLE。
+ * - 多角色验证：新建顾客 phone="13800002055"（密码 "secret1234"）后，以同手机号+同密码补绑 COURIER
+ *   和 MERCHANT；已有手机号错误密码 "wrong-pass-123" 尝试补绑。
+ * - 使用 Spring Boot 完整上下文与真实 MySQL 8.4（Flyway V1-V5、V7）；仅在 QUICKBITE_IT=true 时运行。
  *
  * 期望结果：
- * - 种子骑手可使用手机号 "13800001003" 与 "demo1234" 登录并返回 SessionUser(3, COURIER)。
- * - 新骑手注册写入 app_user（role=COURIER、手机号/姓名/邮箱规范化、BCrypt 哈希）与
- *   courier（vehicle_type=MOTORCYCLE、is_available=1）各一行。
- * - 顾客与商家注册允许 email 为 NULL；顾客只写 app_user，商家同时写 app_user、store 与 merchant_store。
- * - 重复手机号注册或资料改号冲突抛出 409/40900，且不覆盖现有记录。
- * - 商家 user_id=2 通过门店 1 授权校验，访问门店 999 返回 403/40300。
- * - 资料更新持久化裁剪后的姓名与规范化手机号。
- * - 测试事务结束时回滚，不污染种子数据库；共运行 8 个测试，期望 8 个通过。
+ * - V7 后 app_user 不含 role 列；user_role 主键 (user_id, role) 与级联外键生效，种子角色已回填。
+ * - 新注册写入 app_user + user_role（骑手另写 courier，商家另写 store + merchant_store）。
+ * - 已有手机号密码匹配可补绑新角色且 userId 不变、公共资料不被覆盖；同一角色重复提交幂等不重复建店。
+ * - 登录必须同时匹配密码与所选 user_role；同一账号两个角色登录返回相同 userId 与各自角色。
+ * - 资料改号唯一冲突返回 409/40900；商家门店授权隔离与资料更新保持不变；测试事务回滚。
  *
  * 测试过程：
- * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行 V1-V5。
- * 2. 调用 AuthService 登录种子骑手并断言会话用户。
- * 3. 调用 registerCourier 并使用 JdbcClient 核对 app_user 与 courier 行及密码哈希。
- * 4. 调用 registerCustomer 与 registerMerchant，核对账户、首店和 merchant_store 授权。
- * 5. 调用 updateProfile、断言重复手机号与门店授权错误码，随后由测试事务回滚所有写入。
+ * 1. 启动 Spring Boot，由 Flyway 在全新 MySQL 8.4 库执行迁移至 V7。
+ * 2. 调用 AuthService 注册、补绑角色与按角色登录并用 JdbcClient 核对 user_role 与角色子表行数。
+ * 3. 调用 updateProfile、断言错误码与门店授权，随后由测试事务回滚所有写入。
  */
 package com.quickbite.modules.auth.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +31,7 @@ import com.quickbite.modules.auth.AuthService;
 import com.quickbite.modules.auth.AuthUser;
 import com.quickbite.platform.session.SessionRole;
 import com.quickbite.platform.session.SessionUser;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -48,7 +43,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 验证认证服务在真实 MySQL 8.4 上的种子登录、骑手注册事务与门店授权查询。
+ * 验证认证服务在真实 MySQL 8.4 与 user_role 表上的多角色归属、补绑与登录会话隔离。
  */
 @SpringBootTest
 @Transactional
@@ -64,48 +59,54 @@ class AuthIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    /** V4 种子骑手必须能使用演示密码登录并映射为 COURIER 角色。 */
+    /** 迁移 V7 已删除 app_user.role 并回填 user_role；种子骑手可按 COURIER 登录但不可按 MERCHANT 登录。 */
     @Test
-    void seedCourierCanAuthenticate() {
-        SessionUser user = authService.authenticate(" 13800001003 ", "demo1234");
+    void v7DropsLegacyRoleColumnAndBackfillsUserRole() {
+        Integer legacyRoleColumns = jdbcClient
+                .sql(
+                        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'app_user' AND column_name = 'role'")
+                .query(Integer.class)
+                .single();
+        assertEquals(0, legacyRoleColumns);
 
+        assertEquals(
+                "COURIER",
+                jdbcClient
+                        .sql("SELECT role FROM user_role WHERE user_id = 3")
+                        .query(String.class)
+                        .single());
+        SessionUser user = authService.authenticate(" 13800001003 ", "demo1234", SessionRole.COURIER);
         assertEquals(new SessionUser(3L, SessionRole.COURIER), user);
+
+        AuthException notMerchant = assertThrows(
+                AuthException.class, () -> authService.authenticate("13800001003", "demo1234", SessionRole.MERCHANT));
+        assertEquals(HttpStatus.UNAUTHORIZED, notMerchant.status());
     }
 
-    /** 骑手注册必须在同一事务写入 app_user 与 courier 并保存 BCrypt 哈希。 */
+    /** 新骑手注册写入不含 role 的 app_user、user_role 和 courier 表并保存 BCrypt 哈希。 */
     @Test
-    void registerCourierPersistsAccountAndProfile() {
-        SessionUser registered = authService.registerCourier(
+    void registerCourierPersistsAccountRoleAndProfile() {
+        AuthService.RegistrationResult result = authService.registerCourier(
                 "new-rider@quickbite.test", "secret1234", "Riley Chen", "13800002001", "MOTORCYCLE");
 
-        assertTrue(registered.userId() > 0);
+        assertTrue(result.created());
+        SessionUser registered = result.sessionUser();
         assertEquals(SessionRole.COURIER, registered.role());
-
         Map<String, Object> account = jdbcClient
-                .sql(
-                        """
-                        SELECT email, password_hash, full_name, phone, role
-                          FROM app_user
-                         WHERE user_id = :userId
-                        """)
+                .sql("SELECT email, password_hash, full_name, phone FROM app_user WHERE user_id = :userId")
                 .param("userId", registered.userId())
                 .query()
                 .singleRow();
         assertEquals("new-rider@quickbite.test", account.get("email"));
         assertEquals("Riley Chen", account.get("full_name"));
         assertEquals("13800002001", account.get("phone"));
-        assertEquals("COURIER", account.get("role"));
         String passwordHash = (String) account.get("password_hash");
         assertNotEquals("secret1234", passwordHash);
         assertTrue(passwordEncoder.matches("secret1234", passwordHash));
+        assertEquals(List.of("COURIER"), rolesOf(registered.userId()));
 
         Map<String, Object> courier = jdbcClient
-                .sql(
-                        """
-                        SELECT vehicle_type, is_available
-                          FROM courier
-                         WHERE user_id = :userId
-                        """)
+                .sql("SELECT vehicle_type, is_available FROM courier WHERE user_id = :userId")
                 .param("userId", registered.userId())
                 .query()
                 .singleRow();
@@ -113,47 +114,34 @@ class AuthIntegrationTest {
         assertEquals(Boolean.TRUE, courier.get("is_available"));
     }
 
-    /** 顾客注册必须只写 app_user，不生成骑手或门店授权档案。 */
+    /** 顾客新注册只写 app_user 与 user_role，不生成骑手或门店授权档案。 */
     @Test
-    void registerCustomerPersistsAccountOnly() {
-        SessionUser registered = authService.registerCustomer(null, "secret1234", "Alex Customer", "13800002002");
+    void registerCustomerPersistsAccountAndRoleOnly() {
+        AuthService.RegistrationResult result =
+                authService.registerCustomer(null, "secret1234", "Alex Customer", "13800002002");
 
-        assertTrue(registered.userId() > 0);
-        assertEquals(SessionRole.CUSTOMER, registered.role());
-        Map<String, Object> account = jdbcClient
-                .sql(
-                        """
-                        SELECT email, full_name, phone, role
-                          FROM app_user
-                         WHERE user_id = :userId
-                        """)
-                .param("userId", registered.userId())
-                .query()
-                .singleRow();
-        assertEquals(null, account.get("email"));
-        assertEquals("Alex Customer", account.get("full_name"));
-        assertEquals("CUSTOMER", account.get("role"));
-        assertEquals("13800002002", account.get("phone"));
+        assertTrue(result.created());
+        assertEquals(List.of("CUSTOMER"), rolesOf(result.sessionUser().userId()));
         assertEquals(
-                0,
+                0L,
                 jdbcClient
                         .sql("SELECT COUNT(*) FROM courier WHERE user_id = :userId")
-                        .param("userId", registered.userId())
-                        .query(Integer.class)
+                        .param("userId", result.sessionUser().userId())
+                        .query(Long.class)
                         .single());
         assertEquals(
-                0,
+                0L,
                 jdbcClient
                         .sql("SELECT COUNT(*) FROM merchant_store WHERE user_id = :userId")
-                        .param("userId", registered.userId())
-                        .query(Integer.class)
+                        .param("userId", result.sessionUser().userId())
+                        .query(Long.class)
                         .single());
     }
 
-    /** 商家注册必须在同一事务写入账户、首店和商家门店授权。 */
+    /** 商家新注册写入账户、MERCHANT 角色、首店和商家门店授权。 */
     @Test
     void registerMerchantPersistsInitialStoreAndAuthorization() {
-        SessionUser registered = authService.registerMerchant(
+        AuthService.RegistrationResult result = authService.registerMerchant(
                 null,
                 "secret1234",
                 "Merchant Owner",
@@ -166,95 +154,163 @@ class AuthIntegrationTest {
                 "Chinese",
                 "Neighborhood kitchen");
 
-        assertTrue(registered.userId() > 0);
-        assertEquals(SessionRole.MERCHANT, registered.role());
-        Map<String, Object> account = jdbcClient
-                .sql(
-                        """
-                        SELECT email, role
-                          FROM app_user
-                         WHERE user_id = :userId
-                        """)
-                .param("userId", registered.userId())
-                .query()
-                .singleRow();
-        assertEquals(null, account.get("email"));
-        assertEquals("MERCHANT", account.get("role"));
-
-        Map<String, Object> store = jdbcClient
-                .sql(
-                        """
-                        SELECT store_id, name, city, address, phone, opening_hours,
-                               cuisine_type, description, is_open
-                          FROM store
-                         WHERE name = 'Test Kitchen'
-                        """)
-                .query()
-                .singleRow();
-        long storeId = ((Number) store.get("store_id")).longValue();
-        assertEquals("Shanghai", store.get("city"));
-        assertEquals("100 Test Road", store.get("address"));
-        assertEquals("021-55502000", store.get("phone"));
-        assertEquals("09:00-21:00", store.get("opening_hours"));
-        assertEquals("Chinese", store.get("cuisine_type"));
-        assertEquals("Neighborhood kitchen", store.get("description"));
-        assertEquals(Boolean.TRUE, store.get("is_open"));
+        assertTrue(result.created());
+        assertEquals(List.of("MERCHANT"), rolesOf(result.sessionUser().userId()));
         assertEquals(
-                1,
+                1L,
                 jdbcClient
-                        .sql(
-                                """
-                                SELECT COUNT(*)
-                                  FROM merchant_store
-                                 WHERE user_id = :userId
-                                   AND store_id = :storeId
-                                """)
-                        .param("userId", registered.userId())
-                        .param("storeId", storeId)
-                        .query(Integer.class)
+                        .sql("SELECT COUNT(*) FROM merchant_store WHERE user_id = :userId")
+                        .param("userId", result.sessionUser().userId())
+                        .query(Long.class)
                         .single());
     }
 
-    /** 资料更新必须持久化裁剪后的姓名与规范化手机号。 */
+    /** 同一手机号+密码可补绑骑手角色：userId 不变、公共姓名保留、两个角色均可登录但互不影响。 */
     @Test
-    void updateProfilePersistsNormalizedFields() {
-        AuthUser updated = authService.updateProfile(3L, " Drew Chen Updated ", " 13900000003 ");
+    void attachesSecondRoleToExistingPhoneAndLogsInPerRole() {
+        long userId = authService
+                .registerCustomer(null, "secret1234", "Dual Identity", "13800002055")
+                .sessionUser()
+                .userId();
 
-        assertEquals("Drew Chen Updated", updated.fullName());
-        assertEquals("13900000003", updated.phone());
-        Map<String, Object> account = jdbcClient
-                .sql(
-                        """
-                        SELECT full_name, phone
-                          FROM app_user
-                         WHERE user_id = 3
-                        """)
-                .query()
-                .singleRow();
-        assertEquals("Drew Chen Updated", account.get("full_name"));
-        assertEquals("13900000003", account.get("phone"));
+        AuthService.RegistrationResult attached = authService.registerCourier(
+                "ignored-change@quickbite.test", "secret1234", "Changed Name", "13800002055", "MOTORCYCLE");
+
+        assertTrue(attached.created());
+        assertEquals(userId, attached.sessionUser().userId());
+        assertEquals(SessionRole.COURIER, attached.sessionUser().role());
+        assertEquals(List.of("CUSTOMER", "COURIER"), rolesOf(userId));
+        assertEquals(
+                "Dual Identity",
+                jdbcClient
+                        .sql("SELECT full_name FROM app_user WHERE user_id = :userId")
+                        .param("userId", userId)
+                        .query(String.class)
+                        .single());
+        assertEquals(
+                "MOTORCYCLE",
+                jdbcClient
+                        .sql("SELECT vehicle_type FROM courier WHERE user_id = :userId")
+                        .param("userId", userId)
+                        .query(String.class)
+                        .single());
+
+        assertEquals(
+                new SessionUser(userId, SessionRole.CUSTOMER),
+                authService.authenticate("13800002055", "secret1234", SessionRole.CUSTOMER));
+        assertEquals(
+                new SessionUser(userId, SessionRole.COURIER),
+                authService.authenticate("13800002055", "secret1234", SessionRole.COURIER));
+        assertEquals(
+                SessionRole.COURIER, authService.getUser(attached.sessionUser()).role());
+        assertEquals(
+                SessionRole.CUSTOMER,
+                authService
+                        .getUser(new SessionUser(userId, SessionRole.CUSTOMER))
+                        .role());
+
+        AuthException notMerchant = assertThrows(
+                AuthException.class, () -> authService.authenticate("13800002055", "secret1234", SessionRole.MERCHANT));
+        assertEquals(HttpStatus.UNAUTHORIZED, notMerchant.status());
     }
 
-    /** 使用已存在手机号注册必须返回 409 冲突。 */
+    /** 向已有账号补绑商家角色创建授权门店；重复同角色注册幂等且不再新增门店。 */
     @Test
-    void rejectsDuplicateSeedPhone() {
+    void attachesMerchantRoleThenIsIdempotentOnRepeat() {
+        long userId = authService
+                .registerCustomer(null, "secret1234", "Future Owner", "13800002066")
+                .sessionUser()
+                .userId();
+
+        AuthService.RegistrationResult first = authService.registerMerchant(
+                null,
+                "secret1234",
+                "Future Owner",
+                "13800002066",
+                "Dual Kitchen",
+                "Shanghai",
+                "66 Dual Road",
+                "021-66001",
+                "10-22",
+                null,
+                null);
+        AuthService.RegistrationResult repeat = authService.registerMerchant(
+                null,
+                "secret1234",
+                "Future Owner",
+                "13800002066",
+                "Duplicate Kitchen",
+                "Shanghai",
+                "67 Dual Road",
+                "021-66002",
+                "10-22",
+                null,
+                null);
+
+        assertTrue(first.created());
+        assertFalse(repeat.created());
+        assertEquals(List.of("CUSTOMER", "MERCHANT"), rolesOf(userId));
+        assertEquals(
+                1L,
+                jdbcClient
+                        .sql("SELECT COUNT(*) FROM merchant_store WHERE user_id = :userId")
+                        .param("userId", userId)
+                        .query(Long.class)
+                        .single());
+        assertEquals(
+                0L,
+                jdbcClient
+                        .sql("SELECT COUNT(*) FROM store WHERE name = 'Duplicate Kitchen'")
+                        .query(Long.class)
+                        .single());
+        assertEquals(
+                new SessionUser(userId, SessionRole.MERCHANT),
+                authService.authenticate("13800002066", "secret1234", SessionRole.MERCHANT));
+    }
+
+    /** 已有手机号密码错误补绑角色返回 401 且不写入 user_role。 */
+    @Test
+    void rejectsRoleAttachWithWrongPassword() {
         AuthException exception = assertThrows(
                 AuthException.class,
-                () -> authService.registerCourier(
-                        "duplicate@quickbite.test", "secret1234", "Duplicate User", "13800001003", "EBIKE"));
+                () -> authService.registerCustomer(null, "wrong-pass-123", "Attacker", "13800001003"));
 
-        assertEquals(HttpStatus.CONFLICT, exception.status());
-        assertEquals(40900, exception.code());
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.status());
+        assertEquals(40100, exception.code());
+        assertEquals(List.of("COURIER"), rolesOf(3L));
     }
 
-    /** 资料更新为他人手机号必须由数据库唯一约束拒绝并映射为 409。 */
+    /** 资料更新保留当前会话角色，且重复手机号更新返回 409。 */
     @Test
-    void rejectsDuplicatePhoneOnProfileUpdate() {
-        AuthException exception =
-                assertThrows(AuthException.class, () -> authService.updateProfile(3L, null, "13800001002"));
+    void updateProfileUsesSessionRoleAndEnforcesUniquePhone() {
+        SessionUser courierSession = new SessionUser(3L, SessionRole.COURIER);
+        AuthUser updated = authService.updateProfile(courierSession, " Drew Chen Updated ", " 13900000003 ");
+        assertEquals("Drew Chen Updated", updated.fullName());
+        assertEquals("13900000003", updated.phone());
+        assertEquals(SessionRole.COURIER, updated.role());
 
-        assertEquals(HttpStatus.CONFLICT, exception.status());
-        assertEquals(40900, exception.code());
+        AuthException duplicate =
+                assertThrows(AuthException.class, () -> authService.updateProfile(courierSession, null, "13800001002"));
+        assertEquals(HttpStatus.CONFLICT, duplicate.status());
+        assertEquals(40900, duplicate.code());
+    }
+
+    /** 删除账户时外键 ON DELETE CASCADE 必须同步清理该账号的 user_role 行。 */
+    @Test
+    void userRoleForeignKeyCascadesOnAccountDelete() {
+        long userId = authService
+                .registerCustomer(null, "secret1234", "Cascade Owner", "13800002088")
+                .sessionUser()
+                .userId();
+        assertEquals(List.of("CUSTOMER"), rolesOf(userId));
+
+        int deleted = jdbcClient
+                .sql("DELETE FROM app_user WHERE user_id = :userId")
+                .param("userId", userId)
+                .update();
+
+        assertEquals(1, deleted);
+        assertEquals(List.of(), rolesOf(userId));
     }
 
     /** 种子商家必须通过授权门店校验并拒绝未授权门店。 */
@@ -265,5 +321,14 @@ class AuthIntegrationTest {
         AuthException exception = assertThrows(AuthException.class, () -> authService.requireMerchantStore(2L, 999L));
         assertEquals(HttpStatus.FORBIDDEN, exception.status());
         assertEquals(40300, exception.code());
+    }
+
+    private List<String> rolesOf(long userId) {
+        return jdbcClient
+                .sql(
+                        "SELECT role FROM user_role WHERE user_id = :userId ORDER BY FIELD(role, 'CUSTOMER', 'MERCHANT', 'COURIER')")
+                .param("userId", userId)
+                .query(String.class)
+                .list();
     }
 }

@@ -1,7 +1,7 @@
 package com.quickbite.platform.session;
 
 /**
- * 登录会话中的用户角色，与 {@code app_user.role} 的合法取值保持一致。
+ * 登录会话中的当前角色，合法取值与 {@code user_role.role} 保持一致。
  */
 public enum SessionRole {
     /** 顾客，可下单、支付、追踪订单并评价。 */

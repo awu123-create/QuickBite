@@ -15,12 +15,14 @@
 import * as zod from 'zod'
 
 /**
- * 支持 `CUSTOMER`、`MERCHANT`、`COURIER` 三种角色自助注册，成功后直接绑定 `HttpSession`。
- * 顾客只写 `app_user`；骑手同事务初始化 `courier`，且必须提供 `vehicleType`；
- * 商家同事务创建首店与 `merchant_store` 授权，且必须提供首店必填字段。
- * 手机号是必填的唯一登录标识；缺少角色专属字段或角色非法返回 `400`，
- * 手机号重复返回 `409`。邮箱可选且不参与登录。
- * @summary 注册三角色账户并建立登录会话
+ * 支持 `CUSTOMER`、`MERCHANT`、`COURIER` 三种角色自助注册与角色补绑，角色归属存入 `user_role(user_id, role)`。
+ * 新手机号同事务写 `app_user` 与首个 `user_role`；顾客无额外档案；新增 `COURIER` 角色关系时初始化 `courier`
+ * （必须提供 `vehicleType`，已有骑手档案则复用）；新增 `MERCHANT` 角色关系时按表单创建门店与 `merchant_store` 授权。
+ * 手机号在 `app_user` 上保持全局唯一且为登录标识：手机号已存在时校验密码与已有账号一致后补绑所选角色，
+ * 请求中的 `fullName`/`email` 不覆盖原账号资料，密码不一致返回 `401`。账号已拥有所选角色时不重复创建
+ * 角色行、档案或门店，直接建立该角色的 `HttpSession` 并返回 `200`；新建账户或新增角色关系返回 `201`。
+ * 缺少角色专属字段或角色非法返回 `400`，并发新建同手机号冲突返回 `409`。邮箱可选且不参与登录。
+ * @summary 注册账户或为已有手机号补绑角色并建立登录会话
  */
 export const registerAccountBodyEmailMax = 120
 
@@ -57,21 +59,27 @@ export const RegisterAccountBody = zod.object({
     .email()
     .max(registerAccountBodyEmailMax)
     .nullish()
-    .describe('可选联系邮箱；空白值写为 null，不参与登录和唯一性校验。'),
+    .describe('可选联系邮箱；空白值写为 null，不参与登录；已有账号补绑角色时不覆盖原邮箱。'),
   password: zod
     .string()
     .min(registerAccountBodyPasswordMin)
     .max(registerAccountBodyPasswordMax)
-    .describe('明文密码，服务端使用 BCrypt 存储哈希。'),
-  fullName: zod.string().min(registerAccountBodyFullNameMin).max(registerAccountBodyFullNameMax),
+    .describe('明文密码，新账号用 BCrypt 存储哈希；已有手机号补绑角色时用于校验原密码。'),
+  fullName: zod
+    .string()
+    .min(registerAccountBodyFullNameMin)
+    .max(registerAccountBodyFullNameMax)
+    .describe('新账号姓名；已有手机号补绑角色时忽略，不覆盖原账号姓名。'),
   phone: zod
     .string()
     .min(registerAccountBodyPhoneMin)
     .max(registerAccountBodyPhoneMax)
-    .describe('必填的唯一登录手机号；重复返回 409。'),
+    .describe(
+      '必填的全局唯一登录手机号；已有手机号补绑角色时密码不一致返回 401，并发新建冲突返回 409。',
+    ),
   role: zod
     .enum(['CUSTOMER', 'MERCHANT', 'COURIER'])
-    .describe('用户角色，与 `app_user.role` 和 Session 角色一致。'),
+    .describe('角色枚举，合法取值对应 `user_role.role`；`AuthUser.role` 表示当前会话激活的角色。'),
   vehicleType: zod
     .enum(['BICYCLE', 'EBIKE', 'MOTORCYCLE'])
     .describe('骑手车型枚举。')
@@ -120,9 +128,10 @@ export const RegisterAccountBody = zod.object({
 })
 
 /**
- * 使用 BCrypt 校验手机号与密码，成功后重建 `HttpSession` 并写入当前用户快照。
- * 凭证错误统一返回 `401`。
- * @summary 手机号密码登录
+ * 使用 BCrypt 校验手机号与密码，并校验 `user_role` 中是否存在该账号的所选 `(user_id, role)` 角色关系。
+ * 成功后重建 `HttpSession` 并写入绑定该角色的 `SessionUser`，本次会话只以该角色工作。
+ * 密码错误或账号未拥有该角色统一返回 `401`。
+ * @summary 按角色入口登录
  */
 export const loginBodyPhoneMin = 1
 export const loginBodyPhoneMax = 30
@@ -130,10 +139,17 @@ export const loginBodyPhoneMax = 30
 export const loginBodyPasswordMin = 1
 export const loginBodyPasswordMax = 72
 
-export const LoginBody = zod.object({
-  phone: zod.string().min(loginBodyPhoneMin).max(loginBodyPhoneMax).describe('唯一登录手机号。'),
-  password: zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax),
-})
+export const LoginBody = zod
+  .object({
+    phone: zod.string().min(loginBodyPhoneMin).max(loginBodyPhoneMax).describe('唯一登录手机号。'),
+    password: zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax),
+    role: zod
+      .enum(['CUSTOMER', 'MERCHANT', 'COURIER'])
+      .describe(
+        '角色枚举，合法取值对应 `user_role.role`；`AuthUser.role` 表示当前会话激活的角色。',
+      ),
+  })
+  .describe('手机号密码与目标角色登录；账号须已在 `user_role` 中拥有所选角色。')
 
 /**
  * 部分更新当前 Session 用户的姓名和唯一登录手机号。字段省略时保持原值；

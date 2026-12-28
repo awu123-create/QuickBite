@@ -9,6 +9,14 @@ package com.quickbite.modules.auth;
 public interface CourierRegistrationPort {
 
     /**
+     * 判断指定用户是否已有骑手档案。
+     *
+     * @param userId {@code app_user.user_id}
+     * @return {@code courier} 表已存在该用户行时返回 {@code true}
+     */
+    boolean hasCourier(long userId);
+
+    /**
      * 为刚创建的用户写入初始骑手档案。
      *
      * @param userId 新创建的 {@code app_user.user_id}

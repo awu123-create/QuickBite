@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -38,30 +37,20 @@ public class AuthController {
     }
 
     /**
-     * 注册顾客、骑手或商家账户并直接建立登录会话。
+     * 注册新账户或向已有手机号补绑角色，并建立指定角色的登录会话。
      *
      * @param request 注册请求体
      * @param httpRequest 当前 HTTP 请求，用于管理 Session
-     * @return 新建用户的公开资料
+     * @return 新建角色返回 201；已拥有该角色幂等登录返回 200；密码不一致返回 401
      */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<AuthUser> register(
+    public ResponseEntity<ApiResponse<AuthUser>> register(
             @RequestBody(required = false) RegisterRequest request, HttpServletRequest httpRequest) {
         if (request == null) {
             throw AuthException.badRequest("Registration request is required.");
         }
-        String role = request.role() == null ? "" : request.role().trim();
-        if (role.isEmpty()) {
-            throw AuthException.badRequest("role is required.");
-        }
-        SessionRole sessionRole;
-        try {
-            sessionRole = SessionRole.valueOf(role);
-        } catch (IllegalArgumentException exception) {
-            throw AuthException.badRequest("Unsupported registration role.");
-        }
-        SessionUser sessionUser =
+        SessionRole sessionRole = requireSupportedRole(request.role(), "Unsupported registration role.");
+        AuthService.RegistrationResult registration =
                 switch (sessionRole) {
                     case CUSTOMER -> authService.registerCustomer(
                             request.email(), request.password(), request.fullName(), request.phone());
@@ -84,12 +73,17 @@ public class AuthController {
                             request.storeCuisineType(),
                             request.storeDescription());
                 };
+        SessionUser sessionUser = registration.sessionUser();
         bindSession(httpRequest, sessionUser);
-        return ApiResponse.ok(authService.getUser(sessionUser.userId()));
+        ApiResponse<AuthUser> body = ApiResponse.ok(authService.getUser(sessionUser));
+        if (!registration.created()) {
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     /**
-     * 使用手机号与密码登录并建立会话。
+     * 使用手机号、密码与目标角色登录并建立绑定该角色的会话。
      *
      * @param request 登录请求体
      * @param httpRequest 当前 HTTP 请求，用于管理 Session
@@ -101,9 +95,10 @@ public class AuthController {
         if (request == null) {
             throw AuthException.badRequest("Login request is required.");
         }
-        SessionUser sessionUser = authService.authenticate(request.phone(), request.password());
+        SessionRole role = requireSupportedRole(request.role(), "Unsupported login role.");
+        SessionUser sessionUser = authService.authenticate(request.phone(), request.password(), role);
         bindSession(httpRequest, sessionUser);
-        return ApiResponse.ok(authService.getUser(sessionUser.userId()));
+        return ApiResponse.ok(authService.getUser(sessionUser));
     }
 
     /**
@@ -130,7 +125,7 @@ public class AuthController {
     @GetMapping("/me")
     public ApiResponse<AuthUser> me(HttpServletRequest httpRequest) {
         SessionUser sessionUser = authService.requireCurrentUser(httpRequest.getSession(false));
-        return ApiResponse.ok(authService.getUser(sessionUser.userId()));
+        return ApiResponse.ok(authService.getUser(sessionUser));
     }
 
     /**
@@ -147,7 +142,7 @@ public class AuthController {
             throw AuthException.badRequest("Profile update request is required.");
         }
         SessionUser sessionUser = authService.requireCurrentUser(httpRequest.getSession(false));
-        return ApiResponse.ok(authService.updateProfile(sessionUser.userId(), request.fullName(), request.phone()));
+        return ApiResponse.ok(authService.updateProfile(sessionUser, request.fullName(), request.phone()));
     }
 
     /**
@@ -174,6 +169,18 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.error(40000, "Invalid request."));
+    }
+
+    private static SessionRole requireSupportedRole(String value, String unsupportedMessage) {
+        String role = value == null ? "" : value.trim();
+        if (role.isEmpty()) {
+            throw AuthException.badRequest("role is required.");
+        }
+        try {
+            return SessionRole.valueOf(role);
+        } catch (IllegalArgumentException exception) {
+            throw AuthException.badRequest(unsupportedMessage);
+        }
     }
 
     private static void bindSession(HttpServletRequest httpRequest, SessionUser sessionUser) {
@@ -218,12 +225,13 @@ public class AuthController {
             String storeDescription) {}
 
     /**
-     * 手机号密码登录请求体。
+     * 手机号密码与目标角色登录请求体。
      *
      * @param phone 唯一登录手机号
      * @param password 明文密码
+     * @param role 登录入口选择的角色，账号须已在 {@code user_role} 中拥有该角色
      */
-    record LoginRequest(String phone, String password) {}
+    record LoginRequest(String phone, String password, String role) {}
 
     /**
      * 当前用户资料部分更新请求。

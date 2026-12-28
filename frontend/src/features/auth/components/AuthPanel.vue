@@ -84,6 +84,7 @@ async function submitLogin(): Promise<void> {
     const user = await signInWithPassword(queryClient, {
       phone: phone.value.trim(),
       password: password.value,
+      role: role.value,
     })
     emit('authenticated', user)
   } catch (error) {
@@ -130,7 +131,9 @@ async function submitRegistration(): Promise<void> {
     successMessage.value = labels.value.registrationSuccess
     emit('authenticated', user)
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 409) {
+    if (error instanceof ApiRequestError && error.status === 401) {
+      errorMessage.value = labels.value.loginInvalid
+    } else if (error instanceof ApiRequestError && error.status === 409) {
       errorMessage.value = labels.value.registrationConflict
     } else {
       errorMessage.value = labels.value.registrationFailed
@@ -171,6 +174,28 @@ function handleModeChange(next: AuthMode | null): void {
 
         <TabsPanel value="login" class="qb-auth-panel__panel">
           <form class="qb-form-stack" @submit.prevent="submitLogin">
+            <Field name="login-role">
+              <FieldLabel>{{ labels.role }}</FieldLabel>
+              <div
+                class="qb-role-picker"
+                role="group"
+                :aria-label="labels.role"
+                data-testid="login-role-picker"
+              >
+                <Button
+                  v-for="item in roleItems"
+                  :key="item.value"
+                  type="button"
+                  class="qb-role-option"
+                  :data-variant="role === item.value ? 'solid' : 'outline'"
+                  :aria-pressed="role === item.value"
+                  @click="selectRole(item.value)"
+                >
+                  {{ item.label }}
+                </Button>
+              </div>
+            </Field>
+
             <Field name="login-phone">
               <FieldLabel>{{ labels.phone }}</FieldLabel>
               <Input
@@ -227,7 +252,12 @@ function handleModeChange(next: AuthMode | null): void {
           <form class="qb-form-stack" @submit.prevent="submitRegistration">
             <Field name="register-role">
               <FieldLabel>{{ labels.role }}</FieldLabel>
-              <div class="qb-role-picker" role="group" :aria-label="labels.role">
+              <div
+                class="qb-role-picker"
+                role="group"
+                :aria-label="labels.role"
+                data-testid="register-role-picker"
+              >
                 <Button
                   v-for="item in roleItems"
                   :key="item.value"
